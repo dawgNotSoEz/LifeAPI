@@ -13,3 +13,4 @@ Install Python 3.12, Git and Docker Desktop with Linux containers. Start Docker 
 This creates a virtual environment and local credentials, installs pinned packages, checks the contracts and authenticates to PostgreSQL. Repeat safely to verify an existing checkout. Use -SkipDatabase for offline contract development after packages are cached. Stop the database with `docker compose stop`.
 
 See [status](PROJECT_STATUS.md), [plan](IMPLEMENTATION_PLAN.md), [requirements](REQUIREMENTS.md) and [troubleshooting](TROUBLESHOOTING.md).
+`nSee [Windows collector](apps/windows-agent/README.md) for optional local tracking.

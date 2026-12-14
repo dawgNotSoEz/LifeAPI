@@ -20,3 +20,9 @@ Hosted CI has not run. No telemetry, backend endpoints, application tables, dash
 ## Next
 
 M1 Windows collector per AGENTS.md §8. Start with privacy exclusions, foreground and idle observations, then session transitions and SQLite checkpoints. Verify real activity and forced-termination recovery before synchronization.
+
+## M1 · Windows collector gate passed
+
+apps/windows-agent contains native foreground, idle, WTS and power callbacks, a tray menu, configurable privacy exclusions, SQLite WAL migration, local JSONL export and durable completed-event queue. See scripts/development/windows.ps1 and scripts/diagnostics/windows_smoke.py. Added pywin32, psutil and tzlocal. The tray uses native Shell_NotifyIcon to avoid an extra GUI thread.
+
+20 tests passed with zero failures including exclusions, timing, gaps, recovery and atomic rollback. Two temporary native runs successfully recovered real activity after forced termination. The second measured the worker at 38.7 MiB RSS and 0.0% CPU rounded over seven seconds. This is not a sustained benchmark. No persistent tracking enabled. Physical power, lock, menu interactions and gaming impact remain unverified. Dashboard links and startup integration remain for dashboard and packaging. Next is M2 authenticated synchronization.
