@@ -22,3 +22,8 @@ playwright-report/
 test-results/
 *.dpapi
 next-env.d.ts
+.tools/
+*.keystore
+*.jks
+.cxx/
+.kotlin/

@@ -42,3 +42,11 @@ apps/dashboard contains a strict TypeScript Next.js application, session cookie 
 An ambiguous database join was corrected with explicit join conditions. Next build generated CSS type declarations. All 24 Python and 2 Vitest tests passed, production build and type checking passed. Live Chromium displayed real Windows data after login and verified JSON export, 375px viewport width, timeline, device status and logout. Test services stopped. Sign-in uses an HttpOnly same-site cookie. Aggregate time is per device, so overlaps can inflate totals until M6. No category estimates or AI summaries. No deployed dashboard or persistent test data.
 
 M4 Android requires a working Android SDK, Usage Access and eventual verification on the Galaxy A36.
+
+## M4 · Android collector
+
+The owner authorized local SDK installation and explicitly deferred Galaxy A36 verification so later milestones may proceed. Added the React Native app in apps/mobile, Kotlin usage reconciliation, screen events, Room schema, WorkManager scheduling, HTTPS device pairing, encrypted Android Keystore storage, private package exclusions and local summaries. The SDK, Gradle cache and generated private keys are outside source control. No emulator or phone access used. No Tailscale changes made.
+
+The platform package was resolved as android-37.0. The initial preview manifest merge failed on a missing cleartext placeholder. Explicitly disabled cleartext traffic and repeated the build. TypeScript and three Kotlin tests passed. The Python suite passed 25 tests including Android replay, midnight overlap and device filtering. Local verified hardware behavior, signing for production and real phone sync are still outstanding.
+
+Preview assembly, signature verification and package checks passed. Output apps/mobile/android/app/build/outputs/apk/preview/app-preview.apk is ARM64 test-signed with bundled JS, validated launch activity and selected permission checks. Gradle and vendor deprecation warnings remain. M5 can proceed under the device-test deferral.

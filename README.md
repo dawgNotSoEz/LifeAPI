@@ -20,3 +20,7 @@ See [Windows collector](apps/windows-agent/README.md) for optional local trackin
 ## LifeOS dashboard
 
 Follow [local deployment](DEPLOYMENT.md) to initialize the API, owner account and sync worker first. With Node 24, set LIFEAPI_API_URL in PowerShell to the loopback API origin plus /api/v1. From apps/dashboard run npm ci, npm run build and npm start. Open the printed local address. The dashboard reads real completed sessions and never starts tracking on its own.
+
+## Android preview
+
+See [mobile setup and device tests](apps/mobile/README.md). On Windows the project-local tools can be initialized with scripts/setup/android-sdk.ps1 after reviewing the SDK terms. Run scripts/development/android.ps1 to build and verify an ARM64 test APK. The preview uses an independent test package ID. Connecting to a backend requires trusted HTTPS.

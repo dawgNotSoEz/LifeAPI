@@ -99,3 +99,63 @@ def test_sync(tmp_path: Path) -> None:
 def test_transport(url: str) -> None:
     with pytest.raises(ValueError):
         sync.endpoint(url)
+
+
+def test_mobile_replay_and_filter() -> None:
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    migrate(engine)
+    password = token_urlsafe()
+    uid = bootstrap(engine, password)
+    phone = str(uuid4())
+    with TestClient(create_app(engine), base_url="http://testserver/api/v1/") as client:
+        login = client.post("auth/login", json={"password": password}).json()
+        owner = {"Authorization": "Bearer " + login["token"]}
+        key = client.post(
+            "devices/pair",
+            headers=owner,
+            json={"device_id": phone, "platform": "android", "name": "phone"},
+        ).json()
+        headers = {"Authorization": "Bearer " + key["token"]}
+        rows = []
+        for seq, kind in enumerate(
+            ["app.session.completed", "screen.off", "collector.gap.detected"], 1
+        ):
+            item = {
+                "event_id": str(uuid4()),
+                "device_id": phone,
+                "user_id": uid,
+                "collector_id": "android",
+                "platform": "android",
+                "event_type": kind,
+                "sequence_number": seq,
+                "schema_version": 1,
+                "occurred_at": "2026-12-14T00:00:10Z",
+                "timezone": "Asia/Kolkata",
+                "source_version": "0.1.0",
+            }
+            if seq == 1:
+                item.update(
+                    session_id=item["event_id"],
+                    application_id="example.reader",
+                    duration_ms=30000,
+                )
+            rows.append(item)
+        for _ in range(2):
+            assert client.post(
+                "events/batch", headers=headers, json={"events": rows}
+            ).json()["acknowledged"] == [item["event_id"] for item in rows]
+        params = {
+            "device": phone,
+            "start": "2026-12-13T23:59:00Z",
+            "end": "2026-12-14T00:00:00Z",
+        }
+        result = client.get("activity/sessions", headers=owner, params=params).json()
+        assert len(result) == 1 and result[0]["app"] == "example.reader"
+        params["device"] = str(uuid4())
+        assert (
+            client.get("activity/sessions", headers=owner, params=params).json() == []
+        )
+        assert len(client.get("events", headers=owner).json()) == 3
+    engine.dispose()
