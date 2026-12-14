@@ -1,3 +1,18 @@
+## M10 live PostgreSQL recovery · 2026-12-15
+
+Ran the shared recovery exercise against an isolated native PostgreSQL 16.2
+cluster using optional pgserver 0.1.4 binaries. The recovered snapshot had
+two original rows while the source retained three. Both credential tables
+restored empty. A new snapshot from the recovered database restored four
+rows. The temporary server stopped and no postgres process remained.
+All 55 Python tests and Ruff checks on the diagnostics passed.
+
+This build of initdb required a temporary password file. Native pg_restore
+failed on piped input but accepted the same bytes by filename. The diagnostic
+uses file transport for synthetic data only. Production streaming is unchanged.
+Docker transport and scheduled execution still need verification. No Docker
+startup, task registration or changes to the owner's monitor were required.
+
 ## M10 scheduled backups · 2026-12-15
 
 Implemented opt-in Windows daily scheduling, user DPAPI protection,

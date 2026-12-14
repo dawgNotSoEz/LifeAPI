@@ -11,3 +11,16 @@ From apps/dashboard run npm test, npm run build and npm run check. Install the h
 The Android build script runs TypeScript checks, Kotlin JUnit tests, assembles the ARM64 preview, validates its signature and checks launch metadata, selected permissions and the JS bundle. A build cannot verify real usage event accuracy, WorkManager behavior, battery use or network recovery on Samsung firmware. Record those separately using the mobile README checklist.
 
 Run python -m scripts.diagnostics.https with .tools/caddy.exe for loopback TLS validation. The diagnostic generates a temporary certificate and starts a local upstream and Caddy only for the test. With Docker running, python -m scripts.diagnostics.restore creates an isolated 256 MiB disposable PostgreSQL container and checks restore integrity, credential exclusion and a second snapshot from the restored database. The script stops its own container on exit.
+## Isolated recovery check without Docker
+
+With a trusted PostgreSQL 16 binary directory, run
+`python -m scripts.diagnostics.native_restore PATH_TO_BIN` from the checkout.
+On this PC the optional pgserver 0.1.4 wheel installed with pip --no-deps
+--target .tools/pg-test provides .tools/pg-test/pgserver/pginstall/bin.
+The diagnostic creates a temporary cluster on a random loopback port
+with SCRAM and 16 MiB shared buffers. It uses synthetic rows exclusively.
+The Windows test adapter briefly writes unencrypted synthetic dumps in
+temporary directories to avoid binary pipe incompatibility. Never use the
+adapter for personal archives. Run the Docker diagnostic separately for
+production transport coverage.
+
