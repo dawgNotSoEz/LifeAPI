@@ -16,6 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from backend.api.analytics import Correction, classifications, correct, report
 from backend.api.consumption import ResponseLabel, configure, findings, record
 from backend.api.goals import configure_weights, progress, save
+from backend.api.reports import evidence
 from backend.database.connect import connect
 from backend.database.schema_v1 import (
     activity,
@@ -28,6 +29,7 @@ from backend.database.schema_v1 import (
 from backend.sessions.browser import children, save_browser
 from intelligence.doomscrolling.detector import Preferences
 from intelligence.goals.plans import Plan, Weights
+from intelligence.ollama.reports import ModelSettings, Question, render
 from packages.events import Event
 
 Auth = Annotated[str, Header(alias="Authorization")]
@@ -412,6 +414,12 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with pool.begin() as db:
             configure_weights(db, owner(db, authorization), data)
         return {"ok": True}
+
+    @api.post("/intelligence/report")
+    def intelligence(authorization: Auth, data: Question) -> dict:
+        with pool.begin() as db:
+            context = evidence(db, owner(db, authorization), data)
+        return render(data, **context, config=ModelSettings())
 
     app.include_router(api)
     return app

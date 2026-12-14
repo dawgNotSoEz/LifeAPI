@@ -11,3 +11,4 @@ Initialized the monorepo, preserved specifications, introduced event schema v1, 
 - M6 added unique-time reconciliation, historical comparison, owner corrections and attention estimates.
 - M7 added optional Android scroll counts, evidence-aware pattern review, explicit feedback and break reminders.
 - M8 added scheduled goals, focus blocks, planned rest, configurable scoring and measured progress.
+- M9 added evidence-bound local model selection, reports and deterministic fallback.

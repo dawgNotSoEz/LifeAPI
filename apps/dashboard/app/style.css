@@ -416,3 +416,11 @@ form small {
     padding: 6px 3px;
   }
 }
+@media (max-width: 650px) {
+  nav {
+    flex-wrap: wrap;
+  }
+  nav button {
+    min-width: 55px;
+  }
+}

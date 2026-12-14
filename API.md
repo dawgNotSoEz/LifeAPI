@@ -17,3 +17,5 @@ M6 adds GET /analytics/attention with UTC start, end and optional device. Result
 GET /analytics/consumption requires start and end and accepts device. POST /analytics/preferences accepts reminders, cooldown_minutes, reduction and six weights totaling 100. POST /analytics/feedback stores intentional, unplanned or clear for a session. Feedback and corrections are owner-scoped.
 
 GET /goals returns plans, measured progress, remaining time, reallocation suggestions and score components. POST /goals creates or updates a plan by ID. Supply start and deadline with timezone offsets. Kind can be goal, focus or rest. POST /goals/weights accepts four nonnegative integer values totaling 100 for completion, focus, intent and recovery.
+
+POST /intelligence/report accepts anchor (ISO date), timezone (IANA), period (daily, weekly, monthly) and question. Weeks begin Monday. Only precomputed aggregates and the question go to the configured loopback Ollama server. The report identifies the model or deterministic fallback and lists data limitations.

@@ -18,3 +18,5 @@ Create the single owner once with a unique password of at least 14 characters. S
     python -m apps.windows-agent.sync $base --action watch
 
 Use rotate in place of pair for an existing device. The watch process retries network failures and stops for authorization errors. Stop it with Ctrl+C. Keep the server local until TLS, rate limiting, least privilege and retention are verified.
+
+Optional reporting uses LIFEAPI_OLLAMA_URL and LIFEAPI_OLLAMA_MODEL from the backend environment. Leave the URL unset for deterministic reports. Use a numeric loopback origin and a locally installed model supporting JSON schema. The backend never pulls a model automatically.

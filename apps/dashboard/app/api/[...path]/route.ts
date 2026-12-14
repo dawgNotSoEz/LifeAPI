@@ -23,6 +23,7 @@ async function relay(req: NextRequest) {
             "analytics/feedback",
             "goals",
             "goals/weights",
+            "intelligence/report",
           ].includes(path)
         : req.method === "DELETE" && /^devices\/[a-f0-9-]{36}$/.test(path);
   const deny = (status: number) =>
