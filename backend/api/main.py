@@ -22,6 +22,7 @@ from backend.database.schema_v1 import (
     sessions,
     users,
 )
+from backend.sessions.browser import children, save_browser
 from packages.events import Event
 
 Auth = Annotated[str, Header(alias="Authorization")]
@@ -103,6 +104,10 @@ def ingest(db: Connection, device: dict, event: Event) -> None:
     ):
         raise HTTPException(403)
     key = str(event.event_id)
+    if (event.platform == "browser") != (
+        event.event_type == "browser.session.completed"
+    ):
+        raise HTTPException(422, "Expected a domain-only browser session")
     body = event.model_dump_json()
     existing = db.scalar(select(events.c.body).where(events.c.id == key))
     if existing:
@@ -119,6 +124,8 @@ def ingest(db: Connection, device: dict, event: Event) -> None:
             clock_uncertain=event.occurred_at > received + timedelta(minutes=5),
         )
     )
+    if event.platform == "browser":
+        save_browser(db, event)
     if event.event_type == "app.session.completed":
         if (
             event.duration_ms is None
@@ -271,6 +278,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         except IntegrityError as exc:
             raise HTTPException(409, "Conflicting session or event") from exc
         return {"acknowledged": [str(e.event_id) for e in data.events]}
+
+    @api.get("/activity/websites")
+    def websites(authorization: Auth, offset: int = 0, limit: int = 100) -> list[dict]:
+        if offset < 0 or not 1 <= limit <= 500:
+            raise HTTPException(422)
+        with pool.begin() as db:
+            return children(db, owner(db, authorization), offset, limit)
 
     @api.get("/activity/sessions")
     @api.get("/events")

@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "LifeAPI for Firefox",
+  "version": "0.1.0",
+  "description": "Attach focused, non-private website intervals to your Windows Firefox activity.",
+  "incognito": "not_allowed",
+  "permissions": ["storage", "tabs", "idle", "alarms", "unlimitedStorage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "browser@lifeapi.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["browsingActivity"] }
+    }
+  },
+  "background": { "scripts": ["core.js", "vault.js", "background.js"] },
+  "action": { "default_title": "LifeAPI", "default_popup": "panel.html" },
+  "options_ui": { "page": "panel.html", "open_in_tab": true }
+}

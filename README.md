@@ -24,3 +24,4 @@ Follow [local deployment](DEPLOYMENT.md) to initialize the API, owner account an
 ## Android preview
 
 See [mobile setup and device tests](apps/mobile/README.md). On Windows the project-local tools can be initialized with scripts/setup/android-sdk.ps1 after reviewing the SDK terms. Run scripts/development/android.ps1 to build and verify an ARM64 test APK. The preview uses an independent test package ID. Connecting to a backend requires trusted HTTPS.
+See [Firefox setup](apps/browser-extension/README.md) for optional domain-only enrichment.

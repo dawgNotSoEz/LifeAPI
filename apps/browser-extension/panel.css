@@ -1,0 +1,42 @@
+body {
+  font: 14px/1.5 system-ui;
+  color: #edf4fc;
+  background: #111921;
+  width: 300px;
+  padding: 16px;
+  margin: auto;
+}
+h1 {
+  font-size: 22px;
+}
+span {
+  color: #76e2c1;
+}
+input:not([type="checkbox"]),
+select,
+button {
+  box-sizing: border-box;
+  padding: 10px;
+  width: 100%;
+  border: 1px solid #405264;
+  border-radius: 8px;
+  background: #18242f;
+  color: inherit;
+  margin: 6px 0 14px;
+}
+button {
+  background: #76e2c1;
+  color: #12212a;
+  cursor: pointer;
+  font-weight: bold;
+}
+p {
+  color: #b6c3d0;
+}
+label {
+  display: block;
+}
+#sync {
+  background: #243646;
+  color: white;
+}

@@ -159,3 +159,79 @@ def test_mobile_replay_and_filter() -> None:
         )
         assert len(client.get("events", headers=owner).json()) == 3
     engine.dispose()
+
+
+def test_firefox_enrichment() -> None:
+    engine = create_engine(
+        "sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False}
+    )
+    migrate(engine)
+    password = token_urlsafe()
+    uid = bootstrap(engine, password)
+    desktop, extension = str(uuid4()), str(uuid4())
+    with TestClient(create_app(engine), base_url="http://testserver/api/v1/") as client:
+        login = client.post("auth/login", json={"password": password}).json()
+        owner = {"Authorization": "Bearer " + login["token"]}
+
+        def pair(key: str, platform: str) -> dict:
+            config = client.post(
+                "devices/pair",
+                headers=owner,
+                json={"device_id": key, "platform": platform, "name": platform},
+            ).json()
+            return {"Authorization": "Bearer " + config["token"]}
+
+        windows = pair(desktop, "windows")
+        browser = pair(extension, "browser")
+        row = {
+            "event_id": str(uuid4()),
+            "device_id": extension,
+            "user_id": uid,
+            "collector_id": "firefox",
+            "platform": "browser",
+            "event_type": "browser.session.completed",
+            "sequence_number": 1,
+            "schema_version": 1,
+            "occurred_at": "2026-12-14T00:30:00Z",
+            "timezone": "UTC",
+            "source_version": "0.1.0",
+            "duration_ms": 1200000,
+            "metadata": {"domain": "example.org", "desktop": desktop},
+        }
+        bad = row | {"metadata": {"domain": "example.org/path", "desktop": desktop}}
+        assert (
+            client.post(
+                "events/batch", headers=browser, json={"events": [bad]}
+            ).status_code
+            == 422
+        )
+        for _ in range(2):
+            assert (
+                client.post(
+                    "events/batch", headers=browser, json={"events": [row]}
+                ).status_code
+                == 200
+            )
+        assert client.get("activity/websites", headers=owner).json() == []
+        parent = row | {
+            "event_id": str(uuid4()),
+            "session_id": str(uuid4()),
+            "device_id": desktop,
+            "platform": "windows",
+            "collector_id": "windows",
+            "application_id": "firefox.exe",
+            "metadata": {},
+            "event_type": "app.session.completed",
+            "duration_ms": 900000,
+        }
+        assert (
+            client.post(
+                "events/batch", headers=windows, json={"events": [parent]}
+            ).status_code
+            == 200
+        )
+        children = client.get("activity/websites", headers=owner).json()
+        assert len(children) == 1 and children[0]["parent"] == parent["session_id"]
+        assert children[0]["started"] == "2026-12-14T00:15:00Z"
+        assert len(client.get("activity/sessions", headers=owner).json()) == 1
+    engine.dispose()

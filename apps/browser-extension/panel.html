@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><title>LifeAPI · Firefox</title
+  ><link rel="stylesheet" href="panel.css" />
+  <h1>LifeAPI <span>Firefox</span></h1>
+  <p id="status" role="status">Connecting…</p>
+  <form id="pair">
+    <label
+      >Loopback API ending in /api/v1<input id="url" type="url" required
+    /></label>
+    <label
+      >Owner password<input
+        id="password"
+        type="password"
+        autocomplete="off"
+        required
+    /></label>
+    <select hidden id="desktop" aria-label="Windows device"></select
+    ><button>Pair Firefox</button>
+  </form>
+  <section hidden id="controls">
+    <label>Excluded domains, separated by commas<input id="excluded" /></label
+    ><label><input id="enabled" type="checkbox" /> Track focused domains</label>
+    <button id="save">Apply settings</button><button id="sync">Sync now</button>
+  </section>
+  <p>
+    Only the domain and timing are saved. Private tabs, page titles, URL paths
+    and search terms are excluded.
+  </p>
+  <script src="panel.js"></script>
+</html>

@@ -50,3 +50,9 @@ The owner authorized local SDK installation and explicitly deferred Galaxy A36 v
 The platform package was resolved as android-37.0. The initial preview manifest merge failed on a missing cleartext placeholder. Explicitly disabled cleartext traffic and repeated the build. TypeScript and three Kotlin tests passed. The Python suite passed 25 tests including Android replay, midnight overlap and device filtering. Local verified hardware behavior, signing for production and real phone sync are still outstanding.
 
 Preview assembly, signature verification and package checks passed. Output apps/mobile/android/app/build/outputs/apk/preview/app-preview.apk is ARM64 test-signed with bundled JS, validated launch activity and selected permission checks. Gradle and vendor deprecation warnings remain. M5 can proceed under the device-test deferral.
+
+## M5 · Firefox gate passed
+
+Implemented apps/browser-extension, backend/database/browser.py, Alembic 0002, backend/sessions/browser.py, API and integration tests and scripts/diagnostics/firefox.py. Selenium runs outside runtime dependencies. 26 Python tests and 4 extension tests passed. Real headless Firefox paired, tracked a local tab and synchronized exactly one hostname without the query or URL path. Fixed the test to use the options page opened by the add-on because WebDriver blocked direct extension URL navigation. Repeated successfully after tightening restart handling. An out-of-order replay test verified clipping to a Firefox desktop parent without increasing desktop totals. Repeated the native Windows, PostgreSQL migration and Chromium dashboard check successfully.
+
+The test used a temporary profile and loopback API. Personal Firefox profile untouched. Private mode and idle exclusions were exercised at unit level. Full distribution signing remains M10. No required owner actions. Next M6 deterministic analytics.

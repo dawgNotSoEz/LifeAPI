@@ -9,3 +9,5 @@ Pydantic also checks UTC offsets and timezone existence beyond JSON Schema valid
 The live routes are listed in the running server's /docs. Prefix routes with /api/v1. POST /auth/login with a JSON password field to obtain an eight-hour bearer token. Refresh rotates the session. Logout invalidates it. The single owner can list, pair, revoke or rotate devices and query /events and /activity/sessions with offset and limit (1–500). /collectors/status and /sync/status expose device last-seen timestamps.
 
 Only a paired device token can POST /collectors/heartbeat or /events/batch. The events array accepts 1–500 items within a 1 MiB request. An acknowledged list is returned only after the transaction commits. Reusing an event ID with different data fails the batch. The Windows worker maps its provisional user ID to the authenticated owner on upload. Completed sessions derive start time from end time minus duration. Other event types are retained for later processors.
+
+M5 adds GET /activity/websites for the owner. Browser events can arrive first. Each returned interval is clipped to its paired Firefox desktop parent. The collection is separate from app totals.
