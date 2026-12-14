@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, Field, SecretStr
 from sqlalchemy import Connection, Engine, select
 from sqlalchemy.exc import IntegrityError
 
+from backend.api.analytics import Correction, classifications, correct, report
 from backend.database.connect import connect
 from backend.database.schema_v1 import (
     activity,
@@ -339,6 +340,26 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                     results.append(item)
                 return results
             return [dict(row) for row in db.execute(query).mappings()]
+
+    @api.get("/analytics/attention")
+    def attention(
+        authorization: Auth,
+        start: AwareDatetime,
+        end: AwareDatetime,
+        device: UUID | None = None,
+    ) -> dict:
+        with pool.begin() as db:
+            return report(db, owner(db, authorization), start, end, device)
+
+    @api.get("/analytics/classification")
+    def mapping(authorization: Auth) -> dict:
+        with pool.begin() as db:
+            return classifications(db, owner(db, authorization))
+
+    @api.post("/analytics/classification")
+    def classify(authorization: Auth, data: Correction) -> dict:
+        with pool.begin() as db:
+            return correct(db, owner(db, authorization), data)
 
     app.include_router(api)
     return app

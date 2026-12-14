@@ -7,3 +7,5 @@
 ## Mobile preview
 
 Target ARM64 only for the initial Galaxy A36 build. Limit Gradle and Metro workers to one. The developer preview embeds the JS bundle and uses a separate package ID and debug signature. The production release requires an independent signing key. The owner explicitly deferred real Galaxy A36 verification while development proceeds.
+
+Attention v1 uses a sweep over half-open intervals. Overlapping devices contribute once to unique time. Ambiguous periods stay unknown. Exclude runs below five seconds and named transient system surfaces from switching metrics. Only transitions within 30 seconds are counted. Deep work is owner-labeled. The 0–100 fragmentation heuristic weights switches per hour capped at 30 (50%), fraction below one minute (30%) and median duration below five minutes (20%). No qualifying runs yields no score. These are engineering defaults, not validated assessments.

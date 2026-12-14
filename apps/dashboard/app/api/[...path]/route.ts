@@ -7,9 +7,9 @@ async function relay(req: NextRequest) {
     logout = path === "auth/logout";
   const allowed =
     req.method === "GET"
-      ? ["devices", "activity/sessions"].includes(path)
+      ? ["devices", "activity/sessions", "analytics/attention"].includes(path)
       : req.method === "POST"
-        ? login || logout
+        ? login || logout || path === "analytics/classification"
         : req.method === "DELETE" && /^devices\/[a-f0-9-]{36}$/.test(path);
   const deny = (status: number) =>
     NextResponse.json({ error: "Request unavailable" }, { status });
@@ -40,7 +40,16 @@ async function relay(req: NextRequest) {
         )
       : logout
         ? "{}"
-        : undefined;
+        : path === "analytics/classification"
+          ? JSON.stringify(
+              z
+                .object({
+                  category: z.string().trim().min(1).max(50),
+                  app: z.string().max(256),
+                })
+                .parse(await req.json()),
+            )
+          : undefined;
     const upstream = await fetch(
       raw.replace(/\/$/, "") + "/" + path + req.nextUrl.search,
       {

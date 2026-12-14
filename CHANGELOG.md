@@ -8,3 +8,4 @@ Initialized the monorepo, preserved specifications, introduced event schema v1, 
 - M3 added authenticated LifeOS activity, date and device filters, timeline, exports and browser verification.
 - M4 built and verified the Android preview package. Real phone verification deferred by the owner.
 - M5 added the domain-only Firefox agent, durable buffering and query-time desktop correlation.
+- M6 added unique-time reconciliation, historical comparison, owner corrections and attention estimates.
