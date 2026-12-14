@@ -1,0 +1,296 @@
+from datetime import UTC, datetime, timedelta
+from hashlib import sha256
+from secrets import token_urlsafe
+from typing import Annotated, Literal
+from uuid import UUID
+
+from argon2 import PasswordHasher
+from argon2.exceptions import VerifyMismatchError
+from fastapi import APIRouter, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field, SecretStr
+from sqlalchemy import Connection, Engine, select
+from sqlalchemy.exc import IntegrityError
+
+from backend.database.connect import connect
+from backend.database.schema_v1 import (
+    activity,
+    credentials,
+    devices,
+    events,
+    sessions,
+    users,
+)
+from packages.events import Event
+
+Auth = Annotated[str, Header(alias="Authorization")]
+
+
+class Login(BaseModel):
+    password: SecretStr = Field(max_length=512)
+
+
+class Pair(BaseModel):
+    device_id: UUID
+    name: str = Field(min_length=1, max_length=80)
+    platform: Literal["windows", "android", "browser"]
+
+
+class Batch(BaseModel):
+    events: list[Event] = Field(min_length=1, max_length=500)
+
+
+def now() -> datetime:
+    return datetime.now(UTC)
+
+
+def digest(token: str) -> str:
+    return sha256(token.encode()).hexdigest()
+
+
+def bearer(value: str) -> str:
+    if not value.startswith("Bearer "):
+        raise HTTPException(401)
+    return digest(value[7:])
+
+
+def owner(db: Connection, auth: str) -> str:
+    uid = db.scalar(
+        select(sessions.c.owner).where(
+            sessions.c.digest == bearer(auth), sessions.c.expires > now()
+        )
+    )
+    if not uid:
+        raise HTTPException(401)
+    return uid
+
+
+def issue(db: Connection, uid: str) -> dict[str, str]:
+    token = token_urlsafe(32)
+    db.execute(
+        sessions.insert().values(
+            owner=uid, digest=digest(token), expires=now() + timedelta(hours=8)
+        )
+    )
+    return {"token": token, "user_id": uid}
+
+
+def identify(db: Connection, auth: str) -> dict:
+    device = (
+        db.execute(
+            select(devices)
+            .join(credentials)
+            .where(credentials.c.digest == bearer(auth), devices.c.revoked.is_(False))
+            .with_for_update()
+        )
+        .mappings()
+        .first()
+    )
+    if not device:
+        raise HTTPException(401)
+    db.execute(
+        devices.update().where(devices.c.id == device["id"]).values(last_seen=now())
+    )
+    return dict(device)
+
+
+def ingest(db: Connection, device: dict, event: Event) -> None:
+    if (
+        str(event.device_id) != device["id"]
+        or str(event.user_id) != device["owner"]
+        or event.platform != device["platform"]
+    ):
+        raise HTTPException(403)
+    key = str(event.event_id)
+    body = event.model_dump_json()
+    existing = db.scalar(select(events.c.body).where(events.c.id == key))
+    if existing:
+        if Event.model_validate_json(existing) != event:
+            raise HTTPException(409, "Event ID reused")
+        return
+    received = now()
+    db.execute(
+        events.insert().values(
+            id=key,
+            device=device["id"],
+            received_at=received,
+            body=body,
+            clock_uncertain=event.occurred_at > received + timedelta(minutes=5),
+        )
+    )
+    if event.event_type == "app.session.completed":
+        if (
+            event.duration_ms is None
+            or not event.application_id
+            or not event.session_id
+        ):
+            raise HTTPException(422, "Incomplete session")
+        try:
+            start = event.occurred_at - timedelta(milliseconds=event.duration_ms)
+        except OverflowError as exc:
+            raise HTTPException(422, "Invalid duration") from exc
+        db.execute(
+            activity.insert().values(
+                id=str(event.session_id),
+                device=device["id"],
+                event=key,
+                app=event.application_id,
+                started=start,
+                ended=event.occurred_at,
+            )
+        )
+
+
+def create_app(engine: Engine | None = None) -> FastAPI:
+    app = FastAPI(title="LifeAPI")
+    pool = engine if engine is not None else connect()
+    api = APIRouter(prefix="/api/v1")
+
+    @app.middleware("http")
+    async def limit(request: Request, call_next):
+        if request.method == "POST":
+            length = request.headers.get("content-length", "")
+            if (
+                not length.isdecimal()
+                or len(length) > 8
+                or int(length) > 1048576
+                or "transfer-encoding" in request.headers
+            ):
+                return JSONResponse(
+                    {"detail": "Provide Content-Length up to 1 MiB"}, 413
+                )
+        response = await call_next(request)
+        response.headers["Cache-Control"] = "no-store"
+        return response
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request: Request, exc: RequestValidationError) -> JSONResponse:
+        return JSONResponse({"detail": "Invalid request"}, 422)
+
+    @api.post("/auth/login")
+    def login(data: Login) -> dict:
+        with pool.begin() as db:
+            user = db.execute(select(users)).mappings().first()
+            if not user:
+                raise HTTPException(401)
+            try:
+                PasswordHasher().verify(
+                    user["password_hash"], data.password.get_secret_value()
+                )
+            except VerifyMismatchError as exc:
+                raise HTTPException(401) from exc
+            return issue(db, user["id"])
+
+    @api.post("/auth/logout")
+    @api.post("/auth/refresh")
+    def close_session(request: Request, authorization: Auth) -> dict:
+        with pool.begin() as db:
+            uid = owner(db, authorization)
+            deleted = db.execute(
+                sessions.delete().where(sessions.c.digest == bearer(authorization))
+            )
+            if not deleted.rowcount:
+                raise HTTPException(401)
+            return (
+                issue(db, uid) if request.url.path.endswith("refresh") else {"ok": True}
+            )
+
+    @api.post("/devices/pair")
+    def pair(data: Pair, authorization: Auth) -> dict:
+        key = str(data.device_id)
+        token = token_urlsafe(32)
+        with pool.begin() as db:
+            uid = owner(db, authorization)
+            if db.scalar(select(devices.c.id).where(devices.c.id == key)):
+                raise HTTPException(409, "Already paired")
+            db.execute(
+                devices.insert().values(
+                    id=key,
+                    owner=uid,
+                    name=data.name,
+                    platform=data.platform,
+                    revoked=False,
+                )
+            )
+            db.execute(credentials.insert().values(device=key, digest=digest(token)))
+        return {"token": token, "user_id": uid, "device_id": key}
+
+    @api.get("/devices")
+    @api.get("/collectors/status")
+    @api.get("/sync/status")
+    def status(authorization: Auth) -> list[dict]:
+        with pool.begin() as db:
+            return [
+                dict(row)
+                for row in db.execute(
+                    select(devices).where(devices.c.owner == owner(db, authorization))
+                ).mappings()
+            ]
+
+    @api.get("/devices/{key}")
+    @api.delete("/devices/{key}")
+    @api.post("/devices/{key}/rotate-token")
+    def manage(request: Request, key: UUID, authorization: Auth) -> dict:
+        with pool.begin() as db:
+            uid = owner(db, authorization)
+            match = (devices.c.id == str(key)) & (devices.c.owner == uid)
+            row = (
+                db.execute(select(devices).where(match).with_for_update())
+                .mappings()
+                .first()
+            )
+            if not row:
+                raise HTTPException(404)
+            if request.method == "GET":
+                return dict(row)
+            db.execute(credentials.delete().where(credentials.c.device == str(key)))
+            revoked = request.method == "DELETE"
+            db.execute(devices.update().where(match).values(revoked=revoked))
+            if revoked:
+                return {"revoked": True}
+            token = token_urlsafe(32)
+            db.execute(
+                credentials.insert().values(device=str(key), digest=digest(token))
+            )
+            return {"token": token, "user_id": uid, "device_id": str(key)}
+
+    @api.post("/collectors/heartbeat")
+    def heartbeat(authorization: Auth) -> dict:
+        with pool.begin() as db:
+            identify(db, authorization)
+        return {"ok": True}
+
+    @api.post("/events/batch")
+    def batch(data: Batch, authorization: Auth) -> dict:
+        try:
+            with pool.begin() as db:
+                device = identify(db, authorization)
+                for event in data.events:
+                    ingest(db, device, event)
+        except IntegrityError as exc:
+            raise HTTPException(409, "Conflicting session or event") from exc
+        return {"acknowledged": [str(e.event_id) for e in data.events]}
+
+    @api.get("/activity/sessions")
+    @api.get("/events")
+    def records(
+        request: Request, authorization: Auth, offset: int = 0, limit: int = 100
+    ) -> list[dict]:
+        if offset < 0 or not 1 <= limit <= 500:
+            raise HTTPException(422)
+        table = events if request.url.path.endswith("events") else activity
+        order = events.c.received_at if table is events else activity.c.ended
+        with pool.begin() as db:
+            query = (
+                select(table)
+                .join(devices)
+                .where(devices.c.owner == owner(db, authorization))
+                .order_by(order.desc(), table.c.id)
+                .limit(limit)
+                .offset(offset)
+            )
+            return [dict(row) for row in db.execute(query).mappings()]
+
+    app.include_router(api)
+    return app

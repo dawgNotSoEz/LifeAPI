@@ -26,3 +26,11 @@ M1 Windows collector per AGENTS.md §8. Start with privacy exclusions, foregroun
 apps/windows-agent contains native foreground, idle, WTS and power callbacks, a tray menu, configurable privacy exclusions, SQLite WAL migration, local JSONL export and durable completed-event queue. See scripts/development/windows.ps1 and scripts/diagnostics/windows_smoke.py. Added pywin32, psutil and tzlocal. The tray uses native Shell_NotifyIcon to avoid an extra GUI thread.
 
 20 tests passed with zero failures including exclusions, timing, gaps, recovery and atomic rollback. Two temporary native runs successfully recovered real activity after forced termination. The second measured the worker at 38.7 MiB RSS and 0.0% CPU rounded over seven seconds. This is not a sustained benchmark. No persistent tracking enabled. Physical power, lock, menu interactions and gaming impact remain unverified. Dashboard links and startup integration remain for dashboard and packaging. Next is M2 authenticated synchronization.
+
+## M2 · Backend and synchronization gate passed
+
+Added backend/api, backend/authentication, backend/database including Alembic 0001, Windows sync.py, tests/integration/test_api.py and scripts/diagnostics/live_sync.py. Dependencies include FastAPI, SQLAlchemy, Alembic, psycopg, Argon2, Uvicorn and HTTP clients. Updated deployment, API and security guides.
+
+24 tests passed, zero failures. Two live runs paired through DPAPI and sent real Windows activity twice via loopback HTTP to a temporary PostgreSQL schema. Both produced one event and one reconstructed session. Fixed the first run's socket shutdown error by giving Uvicorn a duplicate handle. The repeat was clean. Live tests used ephemeral credentials and removed only the generated test schema. No permanent owner or background collector was created. PostgreSQL stopped after verification.
+
+Limitations include local-only development, separate sync process, completed-session reconstruction only, basic last-seen health, no production hardening or automatic retention yet. No user action required for development. M3 is the authenticated web dashboard.

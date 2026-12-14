@@ -3,3 +3,9 @@
 Collectors submit Event.v1.json from packages/event-schemas. Only the ingestion service assigns received_at, producing ReceivedEvent.v1.json. Preserve event_id across retries. Sequence numbers order one collector's events. Send RFC 3339 UTC times and the device IANA timezone. Use nonnegative integer milliseconds. Omit unknown durations or use null.
 
 Pydantic also checks UTC offsets and timezone existence beyond JSON Schema validation. Metadata is an extensibility field. Each collector must allowlist its contents before emitting events. No HTTP routes are live. Planned endpoints are in BLUEPRINT.md §10.
+
+## M2 · local API
+
+The live routes are listed in the running server's /docs. Prefix routes with /api/v1. POST /auth/login with a JSON password field to obtain an eight-hour bearer token. Refresh rotates the session. Logout invalidates it. The single owner can list, pair, revoke or rotate devices and query /events and /activity/sessions with offset and limit (1–500). /collectors/status and /sync/status expose device last-seen timestamps.
+
+Only a paired device token can POST /collectors/heartbeat or /events/batch. The events array accepts 1–500 items within a 1 MiB request. An acknowledged list is returned only after the transaction commits. Reusing an event ID with different data fails the batch. The Windows worker maps its provisional user ID to the authenticated owner on upload. Completed sessions derive start time from end time minus duration. Other event types are retained for later processors.
