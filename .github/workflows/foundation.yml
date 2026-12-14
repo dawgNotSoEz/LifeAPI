@@ -19,6 +19,7 @@ jobs:
       - run: docker compose config -q
       - run: docker compose up -d --wait
       - run: python -m scripts.diagnostics.database
+      - run: python -m scripts.diagnostics.restore
   dashboard:
     runs-on: ubuntu-latest
     defaults:

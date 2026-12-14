@@ -49,7 +49,8 @@ def upload(db: sqlite3.Connection, client: httpx.Client, auth: Credential) -> in
         raise ValueError("Incomplete acknowledgment")
     with db:
         db.executemany(
-            "UPDATE outbox SET sent=1 WHERE event_id=?", [(key,) for key in expected]
+            "UPDATE outbox SET sent=1,acknowledged_at=unixepoch() WHERE event_id=?",
+            [(key,) for key in expected],
         )
     return len(expected)
 

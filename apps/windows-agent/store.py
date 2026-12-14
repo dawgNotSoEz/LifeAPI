@@ -18,7 +18,11 @@ class Store:
             self.db.executescript(
                 Path(__file__).with_name("migration_001.sql").read_text()
             )
-        elif version != 1:
+        if version <= 1:
+            self.db.executescript(
+                Path(__file__).with_name("migration_002.sql").read_text()
+            )
+        elif version != 2:
             raise RuntimeError("Unsupported local database version")
         with self.db:
             self.db.execute(
@@ -57,7 +61,7 @@ class Store:
                     (end, reason, sid),
                 )
                 seq = self.db.execute(
-                    "SELECT COALESCE(MAX(seq),0)+1 FROM outbox"
+                    "SELECT COALESCE((SELECT seq FROM sqlite_sequence WHERE name='outbox'),0)+1"
                 ).fetchone()[0]
                 event = Event(
                     event_id=uuid4(),

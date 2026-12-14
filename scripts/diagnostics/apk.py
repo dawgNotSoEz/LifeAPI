@@ -6,7 +6,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 
-def verify(sdk: Path, artifact: Path) -> None:
+def verify(sdk: Path, artifact: Path, package: str = "com.lifeapi.preview") -> None:
     binary = sdk / "build-tools" / "37.0.0" / "aapt.exe"
     manifest = subprocess.run(
         [str(binary), "dump", "badging", str(artifact)],
@@ -16,7 +16,7 @@ def verify(sdk: Path, artifact: Path) -> None:
         check=True,
     ).stdout
     for key in [
-        "package: name='com.lifeapi.preview'",
+        f"package: name='{package}'",
         "android.permission.PACKAGE_USAGE_STATS",
         "android.permission.INTERNET",
         "launchable-activity:",
@@ -39,7 +39,7 @@ def verify(sdk: Path, artifact: Path) -> None:
         if archive.testzip():
             raise RuntimeError("APK archive damaged")
     print(
-        "Verified preview identity, launch activity, native target, permissions and packaged JS."
+        "Verified APK identity, launch activity, native target, permissions and packaged JS."
     )
 
 

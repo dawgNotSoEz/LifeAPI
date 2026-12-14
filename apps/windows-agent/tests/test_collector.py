@@ -89,3 +89,21 @@ def test_atomic_switch(tmp_path: Path) -> None:
         ("first", None)
     ]
     store.db.close()
+
+
+def test_acknowledged_retention(tmp_path: Path) -> None:
+    from scripts.maintenance.retention import prune
+
+    store = Store(tmp_path / "test.db", "UTC")
+    store.record(0, "first", "switch")
+    store.record(1000, None, "idle")
+    with store.db:
+        store.db.execute("UPDATE outbox SET sent=1,acknowledged_at=1")
+    assert prune(store.db) == 1
+    assert store.db.execute("SELECT count(*) FROM sessions").fetchone() == (1,)
+    assert prune(store.db, apply=True) == 1
+    store.record(2000, "second", "switch")
+    store.record(3000, None, "idle")
+    assert store.db.execute("SELECT seq FROM outbox").fetchone() == (2,)
+    assert prune(store.db, apply=True) == 0
+    store.db.close()

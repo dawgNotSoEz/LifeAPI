@@ -16,7 +16,7 @@ def connect() -> Engine:
             password=config.postgres_password.get_secret_value(),
             host="127.0.0.1",
             port=config.postgres_port,
-            database="lifeapi",
+            database=config.lifeapi_database,
         ),
         hide_parameters=True,
         pool_pre_ping=True,

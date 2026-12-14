@@ -27,3 +27,6 @@ next-env.d.ts
 *.jks
 .cxx/
 .kotlin/
+*.lifeapi
+*.p12
+*.pfx

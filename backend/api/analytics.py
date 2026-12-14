@@ -79,7 +79,8 @@ def intervals(
             r.device,
             r.app,
             mapping.get(r.app.casefold(), {}).get("category", "Unknown"),
-            r.clock_uncertain or bool(Event.model_validate_json(r.body).quality_flags),
+            r.clock_uncertain
+            or bool(r.body and Event.model_validate_json(r.body).quality_flags),
         )
         for r in db.execute(query)
     ]

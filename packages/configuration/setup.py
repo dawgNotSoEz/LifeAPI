@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     )
     postgres_password: SecretStr = Field(min_length=24)
     postgres_port: int = Field(default=5432, ge=1, le=65535)
+    lifeapi_database: str = Field(
+        default="lifeapi", pattern=r"^lifeapi(_restore_[a-f0-9]{16})?$"
+    )
 
 
 def initialize() -> Settings:

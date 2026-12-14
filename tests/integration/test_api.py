@@ -65,6 +65,20 @@ def test_sync(tmp_path: Path) -> None:
         assert len(client.get("events", headers=headers).json()) == 2
         assert len(client.get("activity/sessions", headers=headers).json()) == 2
         assert client.get("devices", headers=headers).json()[0]["last_seen"]
+        deletion = {"before": "1970-01-01T00:00:05Z"}
+        preview = client.post("privacy/delete", headers=headers, json=deletion).json()
+        assert preview == {"raw": 2, "sessions": 2, "websites": 0, "applied": False}
+        assert (
+            client.post("privacy/delete", headers=device, json=deletion).status_code
+            == 401
+        )
+        assert len(client.get("events", headers=headers).json()) == 2
+        assert client.post(
+            "privacy/delete", headers=headers, json=deletion | {"confirm": True}
+        ).json()["applied"]
+        assert send(batch) == 200
+        assert not client.get("events", headers=headers).json()
+        assert not client.get("activity/sessions", headers=headers).json()
         path = "devices/" + store.device
         new = client.post(path + "/rotate-token", headers=headers).json()
         assert send(batch) == 401

@@ -1,6 +1,9 @@
+from collections import deque
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
+from threading import Lock
+from time import monotonic
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -26,6 +29,7 @@ from backend.database.schema_v1 import (
     sessions,
     users,
 )
+from backend.privacy.policy import Erase, Policy, expire, log
 from backend.sessions.browser import children, save_browser
 from intelligence.doomscrolling.detector import Preferences
 from intelligence.goals.plans import Plan, Weights
@@ -127,6 +131,10 @@ def ingest(db: Connection, device: dict, event: Event) -> None:
         raise HTTPException(422, "Expected a domain-only browser session")
     body = event.model_dump_json()
     existing = db.scalar(select(events.c.body).where(events.c.id == key))
+    if existing == "":
+        if db.scalar(select(events.c.device).where(events.c.id == key)) != device["id"]:
+            raise HTTPException(409)
+        return
     if existing:
         if Event.model_validate_json(existing) != event:
             raise HTTPException(409, "Event ID reused")
@@ -170,6 +178,8 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     app = FastAPI(title="LifeAPI")
     pool = engine if engine is not None else connect()
     api = APIRouter(prefix="/api/v1")
+    attempts: deque[float] = deque()
+    guard = Lock()
 
     @app.middleware("http")
     async def limit(request: Request, call_next):
@@ -194,6 +204,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
 
     @api.post("/auth/login")
     def login(data: Login) -> dict:
+        with guard:
+            at = monotonic()
+            while attempts and attempts[0] < at - 60:
+                attempts.popleft()
+            if len(attempts) >= 8:
+                raise HTTPException(429)
+            attempts.append(at)
         with pool.begin() as db:
             user = db.execute(select(users)).mappings().first()
             if not user:
@@ -204,6 +221,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 )
             except VerifyMismatchError as exc:
                 raise HTTPException(401) from exc
+            log(db, user["id"], "login")
             return issue(db, user["id"])
 
     @api.post("/auth/logout")
@@ -238,6 +256,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 )
             )
             db.execute(credentials.insert().values(device=key, digest=digest(token)))
+            log(db, uid, "pair")
         return {"token": token, "user_id": uid, "device_id": key}
 
     @api.get("/devices")
@@ -270,6 +289,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 return dict(row)
             db.execute(credentials.delete().where(credentials.c.device == str(key)))
             revoked = request.method == "DELETE"
+            log(db, uid, "revoke" if revoked else "rotate")
             db.execute(devices.update().where(match).values(revoked=revoked))
             if revoked:
                 return {"revoked": True}
@@ -346,16 +366,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                 results = []
                 for row in db.execute(query).mappings():
                     item = dict(row)
-                    raw = Event.model_validate_json(item.pop("body"))
+                    raw = item.pop("body")
                     item["estimated"] = item.pop("clock_uncertain") or bool(
-                        raw.quality_flags
+                        raw and Event.model_validate_json(raw).quality_flags
                     )
                     for field in ("started", "ended"):
                         if item[field].tzinfo is None:
                             item[field] = item[field].replace(tzinfo=UTC)
                     results.append(item)
                 return results
-            return [dict(row) for row in db.execute(query).mappings()]
+            return [
+                dict(row)
+                for row in db.execute(query.where(events.c.body != "")).mappings()
+            ]
 
     @api.get("/analytics/attention")
     def attention(
@@ -420,6 +443,16 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with pool.begin() as db:
             context = evidence(db, owner(db, authorization), data)
         return render(data, **context, config=ModelSettings())
+
+    @api.post("/privacy/delete")
+    def erase(authorization: Auth, data: Erase) -> dict:
+        with pool.begin() as db:
+            return expire(db, owner(db, authorization), data, data.confirm)
+
+    @api.post("/privacy/retention")
+    def retain(authorization: Auth, data: Policy, apply: bool = False) -> dict:
+        with pool.begin() as db:
+            return expire(db, owner(db, authorization), data, apply)
 
     app.include_router(api)
     return app
