@@ -15,6 +15,7 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.api.analytics import Correction, classifications, correct, report
 from backend.api.consumption import ResponseLabel, configure, findings, record
+from backend.api.goals import configure_weights, progress, save
 from backend.database.connect import connect
 from backend.database.schema_v1 import (
     activity,
@@ -26,6 +27,7 @@ from backend.database.schema_v1 import (
 )
 from backend.sessions.browser import children, save_browser
 from intelligence.doomscrolling.detector import Preferences
+from intelligence.goals.plans import Plan, Weights
 from packages.events import Event
 
 Auth = Annotated[str, Header(alias="Authorization")]
@@ -393,6 +395,22 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def respond(authorization: Auth, data: ResponseLabel) -> dict:
         with pool.begin() as db:
             record(db, owner(db, authorization), data)
+        return {"ok": True}
+
+    @api.get("/goals")
+    def goal_progress(authorization: Auth) -> dict:
+        with pool.begin() as db:
+            return progress(db, owner(db, authorization))
+
+    @api.post("/goals")
+    def set_goal(authorization: Auth, data: Plan) -> dict:
+        with pool.begin() as db:
+            return save(db, owner(db, authorization), data)
+
+    @api.post("/goals/weights")
+    def goal_weights(authorization: Auth, data: Weights) -> dict:
+        with pool.begin() as db:
+            configure_weights(db, owner(db, authorization), data)
         return {"ok": True}
 
     app.include_router(api)

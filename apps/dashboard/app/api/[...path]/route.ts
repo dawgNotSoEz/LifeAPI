@@ -12,6 +12,7 @@ async function relay(req: NextRequest) {
           "activity/sessions",
           "analytics/attention",
           "analytics/consumption",
+          "goals",
         ].includes(path)
       : req.method === "POST"
         ? login ||
@@ -20,6 +21,8 @@ async function relay(req: NextRequest) {
             "analytics/classification",
             "analytics/preferences",
             "analytics/feedback",
+            "goals",
+            "goals/weights",
           ].includes(path)
         : req.method === "DELETE" && /^devices\/[a-f0-9-]{36}$/.test(path);
   const deny = (status: number) =>

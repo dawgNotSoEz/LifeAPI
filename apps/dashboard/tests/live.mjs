@@ -30,13 +30,23 @@ try {
     page.locator("article:has(h2:text-is('Session timeline')) .row").first(),
   ).toBeVisible();
   await expect(page.getByText("Unique time")).toBeVisible();
-  await page.locator("summary:text-is('Categories and app corrections')").click();
-  await page.locator(".attention input[name=category]").first().fill("Learning");
-  await page.locator(".attention form:has(input[name=category]) button").first().click();
+  await page
+    .locator("summary:text-is('Categories and app corrections')")
+    .click();
+  await page
+    .locator(".attention input[name=category]")
+    .first()
+    .fill("Learning");
+  await page
+    .locator(".attention form:has(input[name=category]) button")
+    .first()
+    .click();
   await expect(
     page.locator(".attention .row").getByText("Learning"),
   ).toBeVisible();
-  await page.locator("summary:text-is('Categories and app corrections')").click();
+  await page
+    .locator("summary:text-is('Categories and app corrections')")
+    .click();
   await expect(page.getByText(/Consumption review/)).toBeVisible();
   const file = page.waitForEvent("download");
   await page.getByText("Export", { exact: true }).click();
@@ -50,6 +60,13 @@ try {
     throw Error("Mobile overflow");
   await page.getByRole("button", { name: "Timeline", exact: true }).click();
   await expect(page.getByText("Session timeline")).toBeVisible();
+  await page.getByRole("button",{name:"Goals",exact:true}).click();
+  await page.getByLabel("Plan type").selectOption("rest");
+  await page.getByLabel("Intention",{exact:true}).fill("Test break");
+  await page.getByRole("button",{name:"Add plan"}).click();
+  await expect(page.getByText("Planned rest · no score")).toBeVisible();
+  await page.getByRole("button",{name:"Archive",exact:true}).click();
+  await expect(page.getByText("Planned rest · no score")).toHaveCount(0);
   await page.getByRole("button", { name: "Devices", exact: true }).click();
   await expect(page.getByText(/Last seen/)).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
@@ -74,5 +91,4 @@ try {
   server.close();
   await app.close();
 }
-
 

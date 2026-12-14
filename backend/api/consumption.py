@@ -8,6 +8,7 @@ from pydantic import BaseModel
 from sqlalchemy import Connection, select
 
 from backend.api.analytics import classifications, ms
+from backend.api.goals import plans
 from backend.database.consumption import feedback, preferences
 from backend.database.schema_v1 import activity, devices, events
 from intelligence.doomscrolling.detector import Preferences, evaluate
@@ -75,6 +76,7 @@ def findings(
             scrolls[str(event.device_id), event.application_id].append(
                 (ms(event.occurred_at), event.metadata["count"])
             )
+    schedules = [p for p in plans(db, uid) if p.status != "archived"]
     recent = defaultdict(deque)
     rapid = defaultdict(deque)
     items = []
@@ -93,13 +95,38 @@ def findings(
         ) and right > ms(start):
             a, b = max(ms(start), left), min(ms(end), right)
             counts = [n for t, n in scrolls[key] if a < t <= b]
+            planned = [p for p in schedules if ms(p.start) < b and ms(p.deadline) > a]
+            intended = [p for p in planned if row.app.casefold() in p.apps]
+            interruption = (
+                any(
+                    p.kind == "focus" and row.app.casefold() not in p.apps
+                    for p in planned
+                )
+                if planned
+                else None
+            )
+            overrun = max(
+                (
+                    min(1, max(0, (b - ms(p.deadline)) / (p.target_minutes * 60000)))
+                    for p in intended
+                ),
+                default=None,
+            )
+            label = row.label
+            if label is None and any(
+                p.kind == "rest" and ms(p.start) <= a and ms(p.deadline) >= b
+                for p in planned
+            ):
+                label = "intentional"
             result = evaluate(
                 (b - a) / 60000,
                 sum(counts) if counts else None,
                 len(history),
                 len(transitions),
-                row.label,
+                label,
                 prefs,
+                interruption,
+                overrun,
             )
             items.append(
                 {

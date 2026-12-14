@@ -373,3 +373,46 @@ form small {
   min-height: 0;
   width: auto;
 }
+.plans form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  align-items: end;
+  width: 100%;
+  gap: 14px;
+  padding: 20px 0;
+  border: none;
+}
+.plans label {
+  margin: 0;
+}
+.plans select,
+.plans input,
+.plans progress {
+  width: 100%;
+  min-width: 0;
+}
+.plans article {
+  margin-bottom: 18px;
+}
+.plans summary {
+  color: var(--mint);
+  cursor: pointer;
+}
+.plans progress {
+  accent-color: var(--mint);
+  margin-top: 18px;
+}
+.plans .filters {
+  margin: 16px 0 0;
+}
+.plans h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 530px) {
+  nav button svg {
+    display: none;
+  }
+  nav button {
+    padding: 6px 3px;
+  }
+}

@@ -1,4 +1,6 @@
 "use client";
+import { Goals } from "./goals";
+import { Target } from "lucide-react";
 import { Attention } from "./attention";
 import { Consumption } from "./consumption";
 import { useEffect, useState, type FormEvent } from "react";
@@ -210,6 +212,7 @@ function Dashboard() {
             {[
               ["Overview", LayoutDashboard],
               ["Timeline", Clock3],
+              ["Goals", Target],
               ["Devices", Monitor],
             ].map(([name, Icon]) => (
               <button
@@ -252,7 +255,7 @@ function Dashboard() {
             <button aria-label="Refresh" onClick={() => refresh()}>
               <RefreshCw size={16} />
             </button>
-            {tab !== "Devices" && (
+            {tab !== "Devices" && tab !== "Goals" && (
               <button disabled={!data?.items.length} onClick={download}>
                 <ArrowDownToLine size={16} />
                 Export
@@ -260,7 +263,7 @@ function Dashboard() {
             )}
           </div>
         </section>
-        {tab !== "Devices" && (
+        {tab !== "Devices" && tab !== "Goals" && (
           <section className="filters">
             <input
               aria-label="Start date"
@@ -305,6 +308,8 @@ function Dashboard() {
           </article>
         ) : !devices.data ? (
           <article>Connecting to LifeAPI…</article>
+        ) : tab === "Goals" ? (
+          <Goals />
         ) : tab === "Devices" ? (
           <article>
             <h2>Collector health</h2>
