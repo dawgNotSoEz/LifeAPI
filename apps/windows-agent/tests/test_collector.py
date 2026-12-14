@@ -107,3 +107,39 @@ def test_acknowledged_retention(tmp_path: Path) -> None:
     assert store.db.execute("SELECT seq FROM outbox").fetchone() == (2,)
     assert prune(store.db, apply=True) == 0
     store.db.close()
+
+
+def test_retention_readonly_and_atomic_batches(tmp_path: Path) -> None:
+    from scripts.maintenance.retention import prune
+
+    path = tmp_path / "history.db"
+    db = Store(path, "UTC").db
+    with db:
+        db.executemany(
+            "INSERT INTO sessions VALUES(?, 'editor', 0, 1, ?)",
+            [(str(i), "idle") for i in range(300)] + [("active", None)],
+        )
+        db.execute(
+            "INSERT INTO outbox(event_id,session_id,body,sent,acknowledged_at) "
+            "SELECT id,id,'{}',1,1 FROM sessions"
+        )
+    preview = sqlite3.connect(path.as_uri() + "?mode=ro", uri=True, timeout=0)
+    try:
+        db.execute("BEGIN IMMEDIATE")
+        assert prune(preview) == 300
+    finally:
+        db.rollback()
+        preview.close()
+    db.execute(
+        "CREATE TRIGGER fail_late BEFORE DELETE ON sessions "
+        "WHEN (SELECT count(*) FROM sessions) < 20 "
+        "BEGIN SELECT RAISE(ABORT,'late failure'); END"
+    )
+    with pytest.raises(sqlite3.IntegrityError, match="late failure"):
+        prune(db, apply=True)
+    assert prune(db) == 300
+    db.execute("DROP TRIGGER fail_late")
+    assert prune(db, apply=True) == 300
+    assert db.execute("SELECT session_id FROM outbox").fetchall() == [("active",)]
+    assert db.execute("SELECT id FROM sessions").fetchall() == [("active",)]
+    db.close()

@@ -1,3 +1,15 @@
+## M10 Windows retention follow-up · 2026-12-15
+
+Reproduced a preview counting 301 eligible rows when only 300 were closed
+in a deliberately inconsistent test database. Both operations now require
+a completed session. Preview uses a read-only count and cleanup processes
+256 identifiers at a time in one transaction. Verified concurrent preview,
+rollback after a late failure and preservation of the active row.
+All 52 Python tests passed. Six collector tests passed again after formatting,
+and Ruff lint and format checks passed with caching disabled. The installed
+database preview reported zero eligible rows. No personal records were deleted.
+Docker remains off and the live restore check remains pending.
+
 ## M10 backup integrity follow-up · 2026-12-15
 
 Reproduced a malformed final block length reaching the database creation
