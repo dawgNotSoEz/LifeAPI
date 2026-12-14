@@ -1,6 +1,8 @@
 # LifeAPI Mobile
 
-The React Native UI calls the Kotlin module in android/app/src/main/java/com/lifeapi. The app starts paused. It reads Usage Events only after both Usage Access and Start tracking. It does not request accessibility, notification content, screenshots, contacts or root access.
+The React Native UI calls the Kotlin module in android/app/src/main/java/com/lifeapi. The app starts paused. It reads Usage Events only after both Usage Access and Start tracking. Optional Accessibility access enables per-minute scroll counts. It does not request notification content, screenshots, contacts or root access.
+
+For the signed Windows-to-phone installation path see [Monitoring](../../MONITORING.md).
 
 ## Building on Windows
 

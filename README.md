@@ -2,6 +2,8 @@
 
 A local-first personal activity platform. The foundation runs contract checks and a PostgreSQL development database. No tracking starts during setup.
 
+For local PC monitoring, the activity viewer and Android installation see [Monitoring](MONITORING.md).
+
 ## Windows quick start
 
 Install Python 3.12, Git and Docker Desktop with Linux containers. Start Docker Desktop. From PowerShell in the repository root run

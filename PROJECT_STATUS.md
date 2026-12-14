@@ -1,3 +1,19 @@
+## Owner-requested desktop and phone monitoring · 2026-12-15
+
+Installed and started the existing packaged Windows tray monitor for the owner.
+Read-only SQLite checks showed growth from 3 to 9 real sessions. Combined
+working set sampled around 64 MiB, with no sustained benchmark or hard limit.
+Added a local Tk viewer and an X11-only Linux collector using the shared
+policy engine. See MONITORING.md for dependencies and privacy controls.
+Eight desktop tests passed twice, Ruff passed after a logger correction,
+and the viewer opened and refreshed against live Windows history.
+
+Added USB installation for the existing Android release. APK verification
+and three JUnit tests against compiled release classes passed. No phone
+was connected. Samsung consent, offline sync and native X11 verification
+remain open. No automatic startup or pairing was enabled. M10 restore
+verification remains pending. Docker Desktop was returned to stopped.
+
 # Milestone 0 · Foundation accepted · 2026-12-14
 
 A clean export of the Git index installed requirements.txt in a fresh Python 3.12 virtual environment and passed dependency, lint, format and contract checks. The main workspace repeated these checks with live PostgreSQL. Both runs passed 16 tests with zero failures.
