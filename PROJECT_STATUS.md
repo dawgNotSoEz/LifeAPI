@@ -1,3 +1,14 @@
+## M10 offline archive verification · 2026-12-15
+
+Reproduced publication of an empty dump when the producer exited successfully.
+Backup now authenticates the saved file before publication and rejects empty
+dumps. Restore uses the same check. Added a standalone verify command.
+All 53 Python tests passed, then all five backup tests passed again. Ruff
+lint passed. Windows getpass waited for a console during a piped-input test.
+With only the password prompt substituted, fresh CLI processes returned 0
+for an authenticated sample and 1 after truncation. Live PostgreSQL restore
+remains pending while Docker is off. Scheduled backups remain outstanding.
+
 ## M10 Windows retention follow-up · 2026-12-15
 
 Reproduced a preview counting 301 eligible rows when only 300 were closed

@@ -39,7 +39,14 @@ Use the Caddyfile under infrastructure/caddy with an existing trusted certificat
 Run these commands with Docker and the project PostgreSQL service up. Use a new filename in a private directory on a filesystem supporting hard links. The CLI prompts for a separate passphrase of at least 16 characters. Preserve it offline. Each archive contains the configured PostgreSQL database including owner password hashes and historical data. Browser login sessions and device credentials are excluded from new dumps. Windows, Android and Firefox queues, installation settings and signing credentials require separate protection.
 
     python -m scripts.maintenance.backup backup personal.lifeapi
+    python -m scripts.maintenance.backup verify personal.lifeapi
     python -m scripts.maintenance.backup restore personal.lifeapi
+
+New backups are reopened and authenticated before publication. Use verify
+after copying an archive. Enter the passphrase at the interactive prompt.
+Verification reads the entire encrypted file without Docker or a database
+connection and exits with a nonzero status on failure. It checks integrity
+and rejects empty dumps. Only a test restore can confirm PostgreSQL usability.
 
 Restore validates the encrypted archive and creates a separate database. It never replaces the original. Only restore archives from trusted sources. Keep collectors paused while verifying the result. To switch over, stop the backend, set LIFEAPI_DATABASE in the backend .env to the printed lifeapi_restore_ name including its 16 hexadecimal digits, run python -m backend.database.connect and restart the API. Check owner login, records, previously requested deletions and revocations before re-enabling collection. Rotate credentials for existing devices. Subsequent backups use the same selection. To roll back, stop the API and restore the original database setting. No database removal is needed.
 

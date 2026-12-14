@@ -10,6 +10,7 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 
+from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
@@ -68,6 +69,14 @@ def decrypt(source: BinaryIO, password: str) -> Iterator[bytes]:
         index += 1
 
 
+def verify(archive: BinaryIO, password: str) -> int:
+    """Authenticate the complete stream without writing plaintext or starting SQL."""
+    size = sum(len(chunk) for chunk in decrypt(archive, password))
+    if size == 0:
+        raise ValueError("Empty database dump")
+    return size
+
+
 def backup(
     path: Path, password: str, prefix: list[str], database: str = "lifeapi"
 ) -> None:
@@ -78,6 +87,8 @@ def backup(
         out.flush()
         os.fsync(out.fileno())
         out.close()
+        with open(out.name, "rb") as archive:
+            verify(archive, password)
         os.link(out.name, path)
 
 
@@ -109,8 +120,7 @@ def dump(out: BinaryIO, password: str, prefix: list[str], database: str) -> None
 def restore(path: Path, password: str, prefix: list[str]) -> str:
     target = "lifeapi_restore_" + secrets.token_hex(8)
     with path.open("rb") as archive:
-        for _ in decrypt(archive, password):
-            pass
+        verify(archive, password)
         archive.seek(0)
         subprocess.run([*prefix, "createdb", "-U", "lifeapi", target], check=True)
         with subprocess.Popen(
@@ -141,12 +151,21 @@ def restore(path: Path, password: str, prefix: list[str]) -> str:
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("operation", choices=("backup", "restore"))
+    parser.add_argument("operation", choices=("backup", "verify", "restore"))
     parser.add_argument("file", type=Path)
     args = parser.parse_args()
     secret = getpass("Backup passphrase: ")
     command = ["docker", "compose", "exec", "-T", "postgres"]
-    if args.operation == "backup":
+    if args.operation == "verify":
+        try:
+            with args.file.open("rb") as source:
+                size = verify(source, secret)
+        except (InvalidTag, ValueError, OSError) as exc:
+            raise SystemExit(
+                "Verification failed. Check the file, passphrase and archive integrity."
+            ) from exc
+        print(f"Archive authenticated ({size} dump bytes). Restore not attempted.")
+    elif args.operation == "backup":
         if secret != getpass("Confirm passphrase: "):
             raise SystemExit("Passphrases differ")
         backup(args.file, secret, command, Settings().lifeapi_database)

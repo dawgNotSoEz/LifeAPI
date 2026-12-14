@@ -6,7 +6,7 @@ from secrets import token_urlsafe
 import pytest
 from cryptography.exceptions import InvalidTag
 
-from scripts.maintenance.backup import SIZE, backup, decrypt, encrypt, restore
+from scripts.maintenance.backup import SIZE, backup, decrypt, encrypt, restore, verify
 
 
 def test_backup_authenticated_stream() -> None:
@@ -16,10 +16,11 @@ def test_backup_authenticated_stream() -> None:
     encrypt(BytesIO(original), out, password)
     archive = out.getvalue()
     assert b"private record" not in archive
+    assert verify(BytesIO(archive), password) == len(original)
     assert b"".join(decrypt(BytesIO(archive), password)) == original
     for invalid in [archive[:-1], archive + b"x", archive[:44] + b"x" + archive[46:]]:
         with pytest.raises((ValueError, InvalidTag)):
-            list(decrypt(BytesIO(invalid), password))
+            verify(BytesIO(invalid), password)
     with pytest.raises(InvalidTag):
         list(decrypt(BytesIO(archive), token_urlsafe()))
 
@@ -54,6 +55,14 @@ def test_backup_publication(tmp_path: Path) -> None:
         backup(artifact, password, prefix)
     with pytest.raises(InvalidTag):
         restore(artifact, token_urlsafe(), ["must-never-start"])
+
+
+def test_empty_successful_dump_is_not_published(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="Empty"):
+        backup(
+            tmp_path / "empty.lifeapi", token_urlsafe(), [sys.executable, "-c", "pass"]
+        )
+    assert not list(tmp_path.iterdir())
 
 
 def test_database_selection(monkeypatch: pytest.MonkeyPatch) -> None:
