@@ -34,6 +34,33 @@ Build from the repository root after running the foundation setup. The commands 
 
 Use the Caddyfile under infrastructure/caddy with an existing trusted certificate and key. Set LIFEAPI_HTTPS_NAME to the HTTPS site origin, LIFEAPI_PRIVATE_IP to the matching private interface IP, LIFEAPI_CERT_FILE and LIFEAPI_KEY_FILE to protected certificate paths and LIFEAPI_API_UPSTREAM and LIFEAPI_DASHBOARD_UPSTREAM to their loopback host and port. Run caddy validate --config infrastructure/caddy/Caddyfile followed by caddy run --config infrastructure/caddy/Caddyfile. Verify device trust and private reachability before pairing. Leave public ingress closed. The proxy routes /api/v1/* to FastAPI and all other paths to Next.js. Only loopback certificate and routing checks have run here. No private network or system trust settings were changed.
 
+## Optional daily Windows backups
+
+Use the project virtual environment with the Windows collector dependencies
+installed. Save a separate recovery passphrase offline. From the repository
+root, preview the task, initialize the current user's DPAPI credential once,
+run a backup with PostgreSQL available and then register the task.
+
+    ./scripts/deployment/schedule-backup.ps1 -Preview
+    python -m scripts.maintenance.daily --initialize
+    python -m scripts.maintenance.daily
+    ./scripts/deployment/schedule-backup.ps1
+
+The limited task runs at 03:00 local time with the user signed in. It
+requests missed runs and three half-hour retries. Docker and the database
+must already be running. Check Get-ScheduledTaskInfo -TaskName 'LifeAPI Daily Backup'
+for the last result. Remove the schedule with Unregister-ScheduledTask
+-TaskName 'LifeAPI Daily Backup'. Removing the task preserves archives and credentials.
+
+Keep %LOCALAPPDATA%\LifeAPI\backups private. Each database has a dedicated
+subfolder with one authenticated archive per UTC date. Copy archives to
+separate storage for disk failure recovery. Existing same-day files are
+verified and reused. By default expired files are counted only. To enable
+deletion, explicitly register with -Prune -Days 30 or run the daily module
+with --prune --days 30. Only authenticated daily-YYYY-MM-DD.lifeapi files
+in that database folder aged at least the configured number of UTC days
+are removed after today's archive verifies. Keep manual archives elsewhere.
+
 ## Encrypted backups and isolated restore
 
 Run these commands with Docker and the project PostgreSQL service up. Use a new filename in a private directory on a filesystem supporting hard links. The CLI prompts for a separate passphrase of at least 16 characters. Preserve it offline. Each archive contains the configured PostgreSQL database including owner password hashes and historical data. Browser login sessions and device credentials are excluded from new dumps. Windows, Android and Firefox queues, installation settings and signing credentials require separate protection.

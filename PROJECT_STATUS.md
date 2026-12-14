@@ -1,3 +1,13 @@
+## M10 scheduled backups · 2026-12-15
+
+Implemented opt-in Windows daily scheduling, user DPAPI protection,
+same-day retry verification and configurable archive expiry. Deletion
+requires explicit opt-in. Task Scheduler constructed the preview successfully.
+All 55 Python tests passed, including a real temporary DPAPI round trip and
+isolated archive tests with a substitute dump producer. Ruff passed on new
+Python files. No task was registered or personal archive modified. Scheduled
+execution and PostgreSQL restore remain unverified while Docker is off.
+
 ## M10 offline archive verification · 2026-12-15
 
 Reproduced publication of an empty dump when the producer exited successfully.
