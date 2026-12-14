@@ -1,0 +1,15 @@
+# LifeAPI
+
+A local-first personal activity platform. The foundation runs contract checks and a PostgreSQL development database. No tracking starts during setup.
+
+## Windows quick start
+
+Install Python 3.12, Git and Docker Desktop with Linux containers. Start Docker Desktop. From PowerShell in the repository root run
+
+```powershell
+.\scripts\setup\foundation.ps1
+```
+
+This creates a virtual environment and local credentials, installs pinned packages, checks the contracts and authenticates to PostgreSQL. Repeat safely to verify an existing checkout. Use -SkipDatabase for offline contract development after packages are cached. Stop the database with `docker compose stop`.
+
+See [status](PROJECT_STATUS.md), [plan](IMPLEMENTATION_PLAN.md), [requirements](REQUIREMENTS.md) and [troubleshooting](TROUBLESHOOTING.md).
