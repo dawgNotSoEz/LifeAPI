@@ -1,3 +1,15 @@
+## M10 application recovery · 2026-12-15
+
+Two isolated PostgreSQL 16.2 runs passed using the migrated application
+schema, in-process FastAPI and a temporary Windows collector database.
+A daily snapshot preserved the original activity response. The restored
+API rejected both old tokens, accepted fresh owner login and device
+rotation, and received a new session. The second run also replayed the
+original upload after rotation and verified two total sessions. Both
+clusters stopped. All 55 Python tests and diagnostic Ruff checks passed.
+These checks use synthetic records and the native fixture transport.
+Windows task triggering and Docker streaming remain unverified.
+
 ## M10 live PostgreSQL recovery · 2026-12-15
 
 Ran the shared recovery exercise against an isolated native PostgreSQL 16.2

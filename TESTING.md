@@ -22,5 +22,8 @@ with SCRAM and 16 MiB shared buffers. It uses synthetic rows exclusively.
 The Windows test adapter briefly writes unencrypted synthetic dumps in
 temporary directories to avoid binary pipe incompatibility. Never use the
 adapter for personal archives. Run the Docker diagnostic separately for
-production transport coverage.
+production transport coverage. The native check also migrates a fresh
+application database and exercises a daily snapshot through an in-process
+API. It checks restored activity, rejection of stale credentials, fresh
+login, token rotation, duplicate replay and a subsequent collector upload.
 

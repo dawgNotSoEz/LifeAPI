@@ -68,14 +68,16 @@ def main() -> None:
         )
         try:
             subprocess.run(["createdb", "-U", "lifeapi", "lifeapi"], check=True)
-            exercise(
-                [
-                    sys.executable,
-                    "-m",
-                    "scripts.diagnostics.native_restore",
-                    "--fixture",
-                ]
-            )
+            prefix = [
+                sys.executable,
+                "-m",
+                "scripts.diagnostics.native_restore",
+                "--fixture",
+            ]
+            exercise(prefix)
+            from scripts.diagnostics.recovery_api import check
+
+            check(prefix, Path(folder), port, password)
         finally:
             subprocess.run([*ctl, "-m", "fast", "stop"], check=True)
 
