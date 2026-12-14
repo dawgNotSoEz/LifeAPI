@@ -112,6 +112,7 @@ export function Attention({
                 });
                 if (!res.ok) throw Error();
                 await cache.invalidateQueries({ queryKey: ["attention"] });
+                await cache.invalidateQueries({ queryKey: ["consumption"] });
               } catch {
                 setError("Could not save correction. Try again.");
               }

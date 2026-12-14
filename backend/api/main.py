@@ -14,6 +14,7 @@ from sqlalchemy import Connection, Engine, select
 from sqlalchemy.exc import IntegrityError
 
 from backend.api.analytics import Correction, classifications, correct, report
+from backend.api.consumption import ResponseLabel, configure, findings, record
 from backend.database.connect import connect
 from backend.database.schema_v1 import (
     activity,
@@ -24,6 +25,7 @@ from backend.database.schema_v1 import (
     users,
 )
 from backend.sessions.browser import children, save_browser
+from intelligence.doomscrolling.detector import Preferences
 from packages.events import Event
 
 Auth = Annotated[str, Header(alias="Authorization")]
@@ -105,6 +107,16 @@ def ingest(db: Connection, device: dict, event: Event) -> None:
     ):
         raise HTTPException(403)
     key = str(event.event_id)
+    if event.event_type == "scroll.batch":
+        count = event.metadata.get("count")
+        if (
+            event.platform != "android"
+            or not event.application_id
+            or set(event.metadata) != {"count"}
+            or type(count) is not int
+            or not 1 <= count <= 100000
+        ):
+            raise HTTPException(422, "Invalid aggregate count")
     if (event.platform == "browser") != (
         event.event_type == "browser.session.completed"
     ):
@@ -360,6 +372,28 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def classify(authorization: Auth, data: Correction) -> dict:
         with pool.begin() as db:
             return correct(db, owner(db, authorization), data)
+
+    @api.get("/analytics/consumption")
+    def consumption(
+        authorization: Auth,
+        start: AwareDatetime,
+        end: AwareDatetime,
+        device: UUID | None = None,
+    ) -> dict:
+        with pool.begin() as db:
+            return findings(db, owner(db, authorization), start, end, device)
+
+    @api.post("/analytics/preferences")
+    def settings(authorization: Auth, data: Preferences) -> dict:
+        with pool.begin() as db:
+            configure(db, owner(db, authorization), data)
+        return {"ok": True}
+
+    @api.post("/analytics/feedback")
+    def respond(authorization: Auth, data: ResponseLabel) -> dict:
+        with pool.begin() as db:
+            record(db, owner(db, authorization), data)
+        return {"ok": True}
 
     app.include_router(api)
     return app

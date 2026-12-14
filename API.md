@@ -13,3 +13,5 @@ Only a paired device token can POST /collectors/heartbeat or /events/batch. The 
 M5 adds GET /activity/websites for the owner. Browser events can arrive first. Each returned interval is clipped to its paired Firefox desktop parent. The collection is separate from app totals.
 
 M6 adds GET /analytics/attention with UTC start, end and optional device. Results include the previous equal-length period. Observed fraction measures known active time divided by the selected window, not collector uptime. GET and POST /analytics/classification support owner categories and app corrections. Omit app to add a category. A correction applies across all dates.
+
+GET /analytics/consumption requires start and end and accepts device. POST /analytics/preferences accepts reminders, cooldown_minutes, reduction and six weights totaling 100. POST /analytics/feedback stores intentional, unplanned or clear for a session. Feedback and corrections are owner-scoped.

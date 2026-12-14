@@ -22,7 +22,8 @@ data class Observation(
     @PrimaryKey(autoGenerate = true) val seq: Long = 0,
     val eventId: String = UUID.randomUUID().toString(),
     val app: String?, val end: Long, val duration: Long, val kind: String,
-    val zone: String = ZoneId.systemDefault().id, val sent: Boolean = false
+    val zone: String = ZoneId.systemDefault().id, val sent: Boolean = false,
+    val scrollCount: Int? = null
 )
 
 @Dao
@@ -38,7 +39,8 @@ interface History {
     @Query("SELECT COUNT(*) FROM Observation WHERE kind='collector.gap.detected'") suspend fun gaps(): Int
 }
 
-@Database(entities = [Cursor::class, Observation::class], version = 1, exportSchema = true)
+@Database(entities = [Cursor::class, Observation::class], version = 2, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class LocalDb : RoomDatabase() {
     abstract fun history(): History
     companion object {

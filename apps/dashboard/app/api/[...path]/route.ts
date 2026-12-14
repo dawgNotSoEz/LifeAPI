@@ -7,9 +7,20 @@ async function relay(req: NextRequest) {
     logout = path === "auth/logout";
   const allowed =
     req.method === "GET"
-      ? ["devices", "activity/sessions", "analytics/attention"].includes(path)
+      ? [
+          "devices",
+          "activity/sessions",
+          "analytics/attention",
+          "analytics/consumption",
+        ].includes(path)
       : req.method === "POST"
-        ? login || logout || path === "analytics/classification"
+        ? login ||
+          logout ||
+          [
+            "analytics/classification",
+            "analytics/preferences",
+            "analytics/feedback",
+          ].includes(path)
         : req.method === "DELETE" && /^devices\/[a-f0-9-]{36}$/.test(path);
   const deny = (status: number) =>
     NextResponse.json({ error: "Request unavailable" }, { status });
@@ -49,7 +60,9 @@ async function relay(req: NextRequest) {
                 })
                 .parse(await req.json()),
             )
-          : undefined;
+          : req.method === "POST"
+            ? JSON.stringify(await req.json())
+            : undefined;
     const upstream = await fetch(
       raw.replace(/\/$/, "") + "/" + path + req.nextUrl.search,
       {

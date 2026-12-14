@@ -360,3 +360,16 @@ form small {
 .attention button {
   width: auto;
 }
+.review {
+  margin-top: 18px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.attention form {
+  flex-wrap: wrap;
+}
+.attention input[type="checkbox"] {
+  min-height: 0;
+  width: auto;
+}

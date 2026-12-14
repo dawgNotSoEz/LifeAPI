@@ -53,15 +53,21 @@ class LifeModule(private val context: ReactApplicationContext) : ReactContextBas
     @ReactMethod fun access() {
         context.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
+    @ReactMethod fun scrollAccess() {
+        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
     @ReactMethod fun refresh(promise: Promise) = run(promise) { collect(context) }
     @ReactMethod fun enable(enabled: Boolean, exclusions: String, promise: Promise) = run(promise) {
         if(enabled) require(allowed(context))
+        policy(context).edit().putBoolean("enabled",false).putLong("generation",System.nanoTime()).apply()
         db.withTransaction {
             val now=System.currentTimeMillis()
             val state=history.state() ?: Cursor(since=now)
             history.save(state.copy(enabled=enabled,since=now,active=null,started=0,exclusions=exclusions))
         }
         if(enabled) {
+            policy(context).edit().putStringSet("excluded",exclusions.split(',').map { it.trim() }.toSet())
+                .putBoolean("enabled",true).apply()
             work.enqueueUniquePeriodicWork("history",ExistingPeriodicWorkPolicy.UPDATE,
                 PeriodicWorkRequestBuilder<HistoryWorker>(15,TimeUnit.MINUTES).build())
         } else {

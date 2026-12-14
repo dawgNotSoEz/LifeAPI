@@ -24,6 +24,7 @@ type Telemetry = {
   refresh(): Promise<Status>;
   enable(on: boolean, exclusions: string): Promise<Status>;
   access(): void;
+  scrollAccess(): void;
   connect(url: string, password: string, rotate: boolean): Promise<Status>;
   sync(): Promise<Status>;
 };
@@ -155,6 +156,15 @@ export default function App() {
                 )
               )
             }
+          />
+          <Text style={styles.copy}>
+            Optional scroll counts group scroll events by app each minute. When
+            paired, counts sync to your server. No screen contents are read.
+            Turn this off in Accessibility settings anytime.
+          </Text>
+          <Button
+            text="Optional scroll settings"
+            onPress={() => telemetry.scrollAccess()}
           />
           <Button
             text="Refresh summary"

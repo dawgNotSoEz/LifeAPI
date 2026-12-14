@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">LifeAPI</string>
+    <string name="scroll_label">LifeAPI scroll counts</string>
+    <string name="scroll_description">Optional per-app scroll counts for activity estimates. No screen text is read. Disable here at any time.</string>
 </resources>
 
 

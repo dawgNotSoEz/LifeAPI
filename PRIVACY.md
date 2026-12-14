@@ -5,3 +5,5 @@ M0 handles synthetic contract fixtures only. Database startup and tests do not i
 ## Collectors
 
 Windows samples executable name and idle duration while active. Android reads app package changes and screen and lock transitions only after opt-in. Exclude sensitive executables on Windows and package IDs on Android before starting. Pausing prevents new observations. It does not delete previous records. Acknowledged history and exports remain local until explicitly removed. Local activity databases are plaintext. Do not use these development builds for sensitive long-term tracking before the retention and deletion controls are verified.
+
+Optional scroll counts require manual Android Accessibility activation and tracking consent. The service accepts only view-scroll events, skips password events and excluded packages, and never reads view text. One-minute counts are grouped by package. Unflushed partial minutes may be lost. Counts are event notifications, not physical gestures. Disable through Android Accessibility settings.

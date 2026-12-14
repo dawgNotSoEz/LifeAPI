@@ -1,5 +1,6 @@
 "use client";
 import { Attention } from "./attention";
+import { Consumption } from "./consumption";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   QueryClient,
@@ -398,6 +399,9 @@ function Dashboard() {
                 device={device}
                 apps={data.apps}
               />
+            )}
+            {tab === "Overview" && (
+              <Consumption first={first} last={last} device={device} />
             )}
             <article>
               <h2>{app || "Session timeline"}</h2>

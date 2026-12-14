@@ -158,6 +158,52 @@ def test_mobile_replay_and_filter() -> None:
             client.get("activity/sessions", headers=owner, params=params).json() == []
         )
         assert len(client.get("events", headers=owner).json()) == 3
+        scroll = rows[0] | {
+            "event_id": str(uuid4()),
+            "event_type": "scroll.batch",
+            "metadata": {"count": 120},
+            "sequence_number": 4,
+        }
+        bad = scroll | {"metadata": {"count": 120, "text": "forbidden"}}
+        assert (
+            client.post(
+                "events/batch", headers=headers, json={"events": [bad]}
+            ).status_code
+            == 422
+        )
+        assert (
+            client.post(
+                "events/batch", headers=headers, json={"events": [scroll]}
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                "analytics/classification",
+                headers=owner,
+                json={"app": "example.reader", "category": "Passive consumption"},
+            ).status_code
+            == 200
+        )
+        params = {"start": "2026-12-13T23:00:00Z", "end": "2026-12-14T00:30:00Z"}
+        result = client.get(
+            "analytics/consumption", headers=owner, params=params
+        ).json()["items"][0]
+        assert result["scroll_count"] == 120 and result["reclaimable_ms"] == 0
+        assert (
+            client.post(
+                "analytics/feedback",
+                headers=owner,
+                json={"session": result["id"], "label": "unplanned"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.get("analytics/consumption", headers=owner, params=params).json()[
+                "items"
+            ][0]["reclaimable_ms"]
+            == 7500
+        )
     engine.dispose()
 
 

@@ -26,13 +26,18 @@ try {
   await expect(page.getByText("Tracked device time")).toBeVisible({
     timeout: 10000,
   });
-  await expect(page.locator("article:has(h2:text-is('Session timeline')) .row").first()).toBeVisible();
+  await expect(
+    page.locator("article:has(h2:text-is('Session timeline')) .row").first(),
+  ).toBeVisible();
   await expect(page.getByText("Unique time")).toBeVisible();
-  await page.locator(".attention summary").click();
-  await page.locator(".attention input").first().fill("Learning");
-  await page.locator(".attention button").first().click();
-  await expect(page.locator(".attention .row").getByText("Learning")).toBeVisible();
-  await page.locator(".attention summary").click();
+  await page.locator("summary:text-is('Categories and app corrections')").click();
+  await page.locator(".attention input[name=category]").first().fill("Learning");
+  await page.locator(".attention form:has(input[name=category]) button").first().click();
+  await expect(
+    page.locator(".attention .row").getByText("Learning"),
+  ).toBeVisible();
+  await page.locator("summary:text-is('Categories and app corrections')").click();
+  await expect(page.getByText(/Consumption review/)).toBeVisible();
   const file = page.waitForEvent("download");
   await page.getByText("Export", { exact: true }).click();
   const downloaded = await file;
@@ -53,13 +58,21 @@ try {
   console.log(
     "Dashboard login, measured data, export, mobile width, timeline, devices and logout passed",
   );
-} catch(error) {
-  process.exitCode=1;
-  console.error("Dashboard test failed", String(error.message).split("\n")[0],String(error.stack).split("\n").filter(line=>line.includes("live.mjs:")).slice(-1));
+} catch (error) {
+  process.exitCode = 1;
+  console.error(
+    "Dashboard test failed",
+    String(error.message).split("\n")[0],
+    String(error.stack)
+      .split("\n")
+      .filter((line) => line.includes("live.mjs:"))
+      .slice(-1),
+  );
 } finally {
   await browser.close();
   server.closeAllConnections();
   server.close();
   await app.close();
 }
+
 

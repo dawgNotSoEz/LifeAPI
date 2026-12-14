@@ -74,7 +74,9 @@ private fun event(row: Observation, keys: JSONObject): JSONObject {
         .put("collector_id","android").put("platform","android").put("event_type",row.kind)
         .put("occurred_at",Instant.ofEpochMilli(row.end).toString()).put("timezone",row.zone)
         .put("sequence_number",row.seq).put("source_version","0.1.0")
-    if(row.app!=null) json.put("session_id",row.eventId).put("application_id",row.app).put("duration_ms",row.duration)
+    if(row.app!=null) json.put("application_id",row.app).put("duration_ms",row.duration)
+    if(row.kind=="app.session.completed") json.put("session_id",row.eventId)
+    row.scrollCount?.let { json.put("metadata",JSONObject().put("count",it)) }
     return json
 }
 
