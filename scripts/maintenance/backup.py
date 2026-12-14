@@ -44,13 +44,22 @@ def encrypt(source: BinaryIO, out: BinaryIO, password: str) -> None:
 def decrypt(source: BinaryIO, password: str) -> Iterator[bytes]:
     if source.read(len(MAGIC)) != MAGIC:
         raise ValueError("Invalid archive")
-    key = cipher(password, source.read(16))
+    salt = source.read(16)
+    if len(salt) != 16:
+        raise ValueError("Truncated archive salt")
+    key = cipher(password, salt)
     index = 0
     while True:
-        count = int.from_bytes(source.read(4), "big")
+        header = source.read(4)
+        if len(header) != 4:
+            raise ValueError("Truncated archive length")
+        count = int.from_bytes(header, "big")
         if not 16 <= count <= SIZE + 16:
             raise ValueError("Truncated or invalid archive")
-        block = key.decrypt(index.to_bytes(12, "big"), source.read(count), MAGIC)
+        ciphertext = source.read(count)
+        if len(ciphertext) != count:
+            raise ValueError("Truncated archive block")
+        block = key.decrypt(index.to_bytes(12, "big"), ciphertext, MAGIC)
         if not block:
             if source.read(1):
                 raise ValueError("Unexpected trailing data")

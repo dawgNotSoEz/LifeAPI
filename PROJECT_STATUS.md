@@ -1,3 +1,14 @@
+## M10 backup integrity follow-up · 2026-12-15
+
+Reproduced a malformed final block length reaching the database creation
+command with a deliberately nonexistent executable. The reader accepted a
+short read because the remaining authentication tag was valid. It now
+checks salt, length and ciphertext sizes before accepting each record.
+The regression passed with all 51 Python tests and both changed Python
+files passed Ruff lint and formatting. No archive format change.
+The live restore exercise remains pending. Docker Desktop was off and
+starting it also launches an unrelated container on this host.
+
 ## Owner-requested desktop and phone monitoring · 2026-12-15
 
 Installed and started the existing packaged Windows tray monitor for the owner.

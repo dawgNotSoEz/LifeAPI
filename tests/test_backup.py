@@ -24,6 +24,18 @@ def test_backup_authenticated_stream() -> None:
         list(decrypt(BytesIO(archive), token_urlsafe()))
 
 
+def test_inflated_final_length_rejected_before_createdb(tmp_path: Path) -> None:
+    password = token_urlsafe()
+    out = BytesIO()
+    encrypt(BytesIO(b"snapshot"), out, password)
+    archive = out.getvalue()
+    # The final authenticated empty block has a 16-byte tag and no payload.
+    path = tmp_path / "damaged.lifeapi"
+    path.write_bytes(archive[:-20] + (17).to_bytes(4, "big") + archive[-16:])
+    with pytest.raises(ValueError, match="Truncated"):
+        restore(path, password, ["must-never-start"])
+
+
 def test_backup_publication(tmp_path: Path) -> None:
     password = token_urlsafe()
     artifact = tmp_path / "archive.lifeapi"
