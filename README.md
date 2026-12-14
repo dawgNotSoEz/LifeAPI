@@ -16,3 +16,7 @@ See [status](PROJECT_STATUS.md), [plan](IMPLEMENTATION_PLAN.md), [requirements](
 
 See [Windows collector](apps/windows-agent/README.md) for optional local tracking.
 
+
+## LifeOS dashboard
+
+Follow [local deployment](DEPLOYMENT.md) to initialize the API, owner account and sync worker first. With Node 24, set LIFEAPI_API_URL in PowerShell to the loopback API origin plus /api/v1. From apps/dashboard run npm ci, npm run build and npm start. Open the printed local address. The dashboard reads real completed sessions and never starts tracking on its own.

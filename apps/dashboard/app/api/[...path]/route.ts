@@ -1,0 +1,77 @@
+import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
+
+async function relay(req: NextRequest) {
+  const path = req.nextUrl.pathname.slice(5);
+  const login = path === "auth/login",
+    logout = path === "auth/logout";
+  const allowed =
+    req.method === "GET"
+      ? ["devices", "activity/sessions"].includes(path)
+      : req.method === "POST"
+        ? login || logout
+        : req.method === "DELETE" && /^devices\/[a-f0-9-]{36}$/.test(path);
+  const deny = (status: number) =>
+    NextResponse.json({ error: "Request unavailable" }, { status });
+  if (!allowed) return deny(404);
+  if (
+    req.method !== "GET" &&
+    (!req.headers.get("origin") ||
+      new URL(req.headers.get("origin")!).host !== req.headers.get("host"))
+  )
+    return deny(403);
+  const token = req.cookies.get("lifeapi")?.value;
+  if (!token && !login) return deny(401);
+  const raw = process.env.LIFEAPI_API_URL;
+  if (!raw) return deny(503);
+  try {
+    const base = new URL(raw);
+    if (
+      base.protocol !== "https:" &&
+      !(
+        base.protocol === "http:" &&
+        ["127.0.0.1", "[::1]"].includes(base.hostname)
+      )
+    )
+      return deny(503);
+    const body = login
+      ? JSON.stringify(
+          z.object({ password: z.string().max(512) }).parse(await req.json()),
+        )
+      : logout
+        ? "{}"
+        : undefined;
+    const upstream = await fetch(
+      raw.replace(/\/$/, "") + "/" + path + req.nextUrl.search,
+      {
+        method: req.method,
+        headers: {
+          "content-type": "application/json",
+          ...(!login ? { Authorization: "Bearer " + token } : {}),
+        },
+        body,
+        cache: "no-store",
+        redirect: "error",
+        signal: AbortSignal.timeout(15000),
+      },
+    );
+    if (!upstream.ok && !logout) return deny(upstream.status);
+    const data = await upstream.json();
+    const reply = NextResponse.json(login || logout ? { ok: true } : data, {
+      headers: { "Cache-Control": "no-store" },
+    });
+    if (login)
+      reply.cookies.set("lifeapi", z.string().parse(data.token), {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: req.nextUrl.protocol === "https:",
+        maxAge: 28800,
+        path: "/",
+      });
+    if (logout) reply.cookies.delete("lifeapi");
+    return reply;
+  } catch {
+    return deny(503);
+  }
+}
+export { relay as GET, relay as POST, relay as DELETE };

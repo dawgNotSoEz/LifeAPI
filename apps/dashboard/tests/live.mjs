@@ -1,0 +1,55 @@
+import { chromium, expect } from "@playwright/test";
+import { createServer } from "node:http";
+import next from "next";
+import { readFileSync } from "node:fs";
+const password = readFileSync(0, "utf8").trim();
+const app = next({ dev: false, hostname: "127.0.0.1" });
+await app.prepare();
+const server = createServer(app.getRequestHandler());
+await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+const browser = await chromium.launch({
+  headless: true,
+  args: ["--disable-gpu"],
+});
+try {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.name));
+  page.on("response", (res) => {
+    if (res.status() >= 400)
+      console.log(new URL(res.url()).pathname, res.status());
+  });
+  await page.goto("http://127.0.0.1:" + server.address().port);
+  await page.getByLabel("Owner password").fill(password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("Tracked device time")).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(page.locator(".row").first()).toBeVisible();
+  const file = page.waitForEvent("download");
+  await page.getByText("Export", { exact: true }).click();
+  const downloaded = await file;
+  const rows = JSON.parse(readFileSync(await downloaded.path(), "utf8"));
+  if (!rows.length || !rows[0].ms) throw Error("Empty export");
+  await page.setViewportSize({ width: 375, height: 800 });
+  if (
+    await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)
+  )
+    throw Error("Mobile overflow");
+  await page.getByRole("button", { name: "Timeline", exact: true }).click();
+  await expect(page.getByText("Session timeline")).toBeVisible();
+  await page.getByRole("button", { name: "Devices", exact: true }).click();
+  await expect(page.getByText(/Last seen/)).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Owner password")).toBeVisible();
+  if (errors.length) throw Error(errors.join(","));
+  console.log(
+    "Dashboard login, measured data, export, mobile width, timeline, devices and logout passed",
+  );
+} finally {
+  await browser.close();
+  server.closeAllConnections();
+  server.close();
+  await app.close();
+}

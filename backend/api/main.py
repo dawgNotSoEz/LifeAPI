@@ -9,7 +9,7 @@ from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import AwareDatetime, BaseModel, Field, SecretStr
 from sqlalchemy import Connection, Engine, select
 from sqlalchemy.exc import IntegrityError
 
@@ -275,7 +275,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @api.get("/activity/sessions")
     @api.get("/events")
     def records(
-        request: Request, authorization: Auth, offset: int = 0, limit: int = 100
+        request: Request,
+        authorization: Auth,
+        offset: int = 0,
+        limit: int = 100,
+        start: AwareDatetime | None = None,
+        end: AwareDatetime | None = None,
+        device: UUID | None = None,
     ) -> list[dict]:
         if offset < 0 or not 1 <= limit <= 500:
             raise HTTPException(422)
@@ -284,12 +290,40 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         with pool.begin() as db:
             query = (
                 select(table)
-                .join(devices)
+                .select_from(table)
+                .join(devices, table.c.device == devices.c.id)
                 .where(devices.c.owner == owner(db, authorization))
                 .order_by(order.desc(), table.c.id)
                 .limit(limit)
                 .offset(offset)
             )
+            if start and end and end <= start:
+                raise HTTPException(422)
+            if start:
+                query = query.where(order > start)
+            if end:
+                query = query.where(
+                    (events.c.received_at if table is events else activity.c.started)
+                    < end
+                )
+            if device:
+                query = query.where(table.c.device == str(device))
+            if table is activity:
+                query = query.join(events, activity.c.event == events.c.id).add_columns(
+                    events.c.body, events.c.clock_uncertain
+                )
+                results = []
+                for row in db.execute(query).mappings():
+                    item = dict(row)
+                    raw = Event.model_validate_json(item.pop("body"))
+                    item["estimated"] = item.pop("clock_uncertain") or bool(
+                        raw.quality_flags
+                    )
+                    for field in ("started", "ended"):
+                        if item[field].tzinfo is None:
+                            item[field] = item[field].replace(tzinfo=UTC)
+                    results.append(item)
+                return results
             return [dict(row) for row in db.execute(query).mappings()]
 
     app.include_router(api)

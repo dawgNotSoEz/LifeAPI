@@ -100,6 +100,20 @@ def verify(folder: Path) -> None:
                         )
                         if len(records) != count:
                             raise RuntimeError("Duplicate or missing records")
+                    if "--dashboard" in sys.argv:
+                        subprocess.run(
+                            ["node", "tests/live.mjs"],
+                            cwd=Path(__file__).resolve().parents[2] / "apps/dashboard",
+                            env={
+                                **os.environ,
+                                "LIFEAPI_API_URL": url,
+                                "NEXT_TELEMETRY_DISABLED": "1",
+                            },
+                            input=password + "\n",
+                            text=True,
+                            check=True,
+                            timeout=45,
+                        )
                     print(
                         f"Verified {count} live sessions, DPAPI pairing, HTTP replay and PostgreSQL persistence"
                     )

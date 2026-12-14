@@ -16,3 +16,9 @@ build/
 *.dump
 local.properties
 .gradle/
+.next/
+*.tsbuildinfo
+playwright-report/
+test-results/
+*.dpapi
+next-env.d.ts

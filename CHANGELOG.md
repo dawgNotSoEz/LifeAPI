@@ -5,3 +5,4 @@
 Initialized the monorepo, preserved specifications, introduced event schema v1, added local PostgreSQL setup, credential generation, contract tests and CI.
 - M1 added the Windows agent, local recovery queue and live smoke test.
 - M2 added authenticated ingestion, device management, replay-safe upload and PostgreSQL integration checks.
+- M3 added authenticated LifeOS activity, date and device filters, timeline, exports and browser verification.

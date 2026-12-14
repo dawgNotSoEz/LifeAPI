@@ -34,3 +34,11 @@ Added backend/api, backend/authentication, backend/database including Alembic 00
 24 tests passed, zero failures. Two live runs paired through DPAPI and sent real Windows activity twice via loopback HTTP to a temporary PostgreSQL schema. Both produced one event and one reconstructed session. Fixed the first run's socket shutdown error by giving Uvicorn a duplicate handle. The repeat was clean. Live tests used ephemeral credentials and removed only the generated test schema. No permanent owner or background collector was created. PostgreSQL stopped after verification.
 
 Limitations include local-only development, separate sync process, completed-session reconstruction only, basic last-seen health, no production hardening or automatic retention yet. No user action required for development. M3 is the authenticated web dashboard.
+
+## M3 · Dashboard gate passed
+
+apps/dashboard contains a strict TypeScript Next.js application, session cookie proxy, TanStack Query data fetching, Zod validation, activity summaries and Vitest and Playwright tests. Added date/device filters and quality markers in backend/api/main.py, a dashboard CI job and an optional browser step to live_sync.py.
+
+An ambiguous database join was corrected with explicit join conditions. Next build generated CSS type declarations. All 24 Python and 2 Vitest tests passed, production build and type checking passed. Live Chromium displayed real Windows data after login and verified JSON export, 375px viewport width, timeline, device status and logout. Test services stopped. Sign-in uses an HttpOnly same-site cookie. Aggregate time is per device, so overlaps can inflate totals until M6. No category estimates or AI summaries. No deployed dashboard or persistent test data.
+
+M4 Android requires a working Android SDK, Usage Access and eventual verification on the Galaxy A36.

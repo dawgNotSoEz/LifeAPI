@@ -19,3 +19,17 @@ jobs:
       - run: docker compose config -q
       - run: docker compose up -d --wait
       - run: python -m scripts.diagnostics.database
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run check
