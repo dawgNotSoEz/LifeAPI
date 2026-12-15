@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -39,3 +40,26 @@ def test_view_never_creates_database(tmp_path: Path) -> None:
     with pytest.raises(sqlite3.OperationalError):
         view.totals(path, 0)
     assert not path.exists()
+
+
+def test_view_clips_history_at_midnight_and_now(tmp_path: Path) -> None:
+    path = tmp_path / "history.db"
+    midnight = datetime(2026, 1, 15)
+    stamp = int(midnight.timestamp() * 1000)
+    db = sqlite3.connect(path)
+    linux.Journal(db)
+    with db:
+        db.executemany(
+            "INSERT INTO sessions(app,start_ms,end_ms) VALUES(?,?,?)",
+            [
+                ("editor", stamp - 3000, stamp + 6000),
+                ("late", stamp + 10000, stamp + 12000),
+                ("zero", stamp + 1, stamp + 1),
+            ],
+        )
+    db.close()
+    now = midnight + timedelta(seconds=4)
+    yesterday = midnight.date() - timedelta(days=1)
+    assert view.day_totals(path, yesterday, now) == [("editor", 3000)]
+    assert view.day_totals(path, now.date(), now) == [("editor", 4000)]
+    assert view.day_totals(path, now.date() + timedelta(days=1), now) == []

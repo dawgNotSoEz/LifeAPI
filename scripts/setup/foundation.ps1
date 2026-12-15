@@ -12,6 +12,9 @@ try {
     }
     Invoke-LifeApiCommand $python @('-c','import sys; sys.exit(0 if sys.version_info[:2]==(3,12) else "Python 3.12 required")')
     Invoke-LifeApiCommand $python @('-m','pip','install','-q','-r','requirements.txt')
+    if ($env:OS -eq 'Windows_NT') {
+        Invoke-LifeApiCommand $python @('-m','pip','install','-q','-r','apps/windows-agent/requirements.txt')
+    }
     Invoke-LifeApiCommand $python @('-m','pip','check')
     Invoke-LifeApiCommand $python @('-m','packages.configuration.setup')
     Invoke-LifeApiCommand $python @('-m','ruff','check','.')

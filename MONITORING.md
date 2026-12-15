@@ -2,7 +2,15 @@
 
 ## Windows
 
-Run scripts/deployment/install.ps1 once after packaging. Launch
+After setup, double-click Start-LifeAPI.cmd to open the tray monitor and
+viewer. The launcher prefers the installed executable and otherwise uses
+the Python collector. It reuses a running monitor and respects a saved
+pause. Run `./Start-LifeAPI.cmd --check` for a setup check without launching.
+Use `./Start-LifeAPI.cmd --paused` for a new paused instance. This flag
+only affects that launch. Choose Pause in the tray to persist a pause.
+For history alone use View-Activity.cmd.
+
+For the optional packaged installation, run scripts/deployment/install.ps1 once after packaging. Launch
 `%LOCALAPPDATA%\Programs\LifeAPI\LifeAPI.exe` when you want tracking.
 It runs in the notification area, sometimes under the hidden icons arrow.
 There is no automatic startup. Choose Pause, Private mode, Resume tracking
@@ -12,6 +20,10 @@ Double-click View-Activity.cmd in the configured checkout for today's local
 app totals. It reads SQLite every five seconds. Closing it leaves the tray
 monitor running. The browser dashboard requires separate pairing and sync
 as described in [Deployment](DEPLOYMENT.md). Neither is needed here.
+
+On Windows and Linux, use Previous and Next to browse stored days. Today
+returns to live updates and follows the local date across midnight. A
+session spanning midnight contributes only its overlap with each day.
 
 The collector stores foreground executable names and times locally, with a
 default two-minute idle cutoff. It cannot distinguish a game played with a
