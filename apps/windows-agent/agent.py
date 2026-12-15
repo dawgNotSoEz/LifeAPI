@@ -17,8 +17,11 @@ import win32process
 import win32ts
 from tzlocal import get_localzone_name
 
+from .alongside import Alongside
 from .collector import Collector, Policy
 from .store import Store
+from .viewer import OPEN_VIEWER, open_viewer
+from .windows import eligible, sample, shell_window
 
 TRAY = c.WM_APP + 1
 WTS_CHANGE = 0x2B1
@@ -33,9 +36,11 @@ def observe() -> tuple[str | None, int]:
     hwnd = gui.GetForegroundWindow()
     if hwnd:
         try:
+            if shell_window(hwnd):
+                return None, idle
             _, pid = win32process.GetWindowThreadProcessId(hwnd)
             name = psutil.Process(pid).name()
-            if hwnd == gui.GetForegroundWindow():
+            if eligible(name) and hwnd == gui.GetForegroundWindow():
                 return name, idle
         except (psutil.NoSuchProcess, psutil.AccessDenied, pywintypes.error):
             pass
@@ -47,7 +52,12 @@ class Agent:
         self.root = root
         self.policy = root / "policy.json"
         policy = Policy.load(self.policy)
-        self.store = Store(root / "activity.sqlite3", get_localzone_name())
+        self.store = Store(
+            root / "activity.sqlite3", get_localzone_name(), checkpoint_ms=900
+        )
+        self.companions = Alongside(self.store.db)
+        self.foreground = 0
+        self.next_scan = 0.0
         self.engine = Collector(policy, self.store.record)
         if paused or (root / "paused").exists():
             self.engine.pause(now_ms())
@@ -55,11 +65,32 @@ class Agent:
         self.restart = gui.RegisterWindowMessage("TaskbarCreated")
         self.failed = False
 
+    def tick(self) -> None:
+        clock = time.monotonic()
+        due = clock >= self.next_scan
+        if self.engine.blocks:
+            self.companions.reset()
+            self.foreground = 0
+        else:
+            hwnd = gui.GetForegroundWindow()
+            if not due and hwnd == self.foreground:
+                return
+            self.foreground = hwnd
+        now = now_ms()
+        self.engine.tick(now, clock, observe)
+        if due:
+            self.next_scan = clock + 0.9
+        current = self.store.current
+        if self.engine.blocks or not current:
+            self.companions.reset()
+        elif due:
+            self.companions.update(
+                now, current[0], current[1], sample(), self.engine.policy
+            )
+
     def tray(self, action: int) -> None:
         state = "Paused" if self.engine.blocks else "Tracking"
-        icon = gui.LoadIcon(
-            0, c.IDI_WARNING if self.engine.blocks else c.IDI_INFORMATION
-        )
+        icon = gui.LoadIcon(0, c.IDI_WARNING) if self.engine.blocks else self.icon
         gui.Shell_NotifyIcon(
             action,
             (
@@ -72,16 +103,20 @@ class Agent:
             ),
         )
 
+    def show_viewer(self) -> None:
+        self._viewer_process = open_viewer(getattr(self, "_viewer_process", None))
+
     def menu(self) -> None:
         midnight = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
         mins, pending = self.store.summary(int(midnight.timestamp() * 1000))
         menu = gui.CreatePopupMenu()
         try:
+            gui.AppendMenu(menu, c.MF_STRING, OPEN_VIEWER, "Open LifeAPI")
             gui.AppendMenu(
                 menu,
                 c.MF_GRAYED,
                 0,
-                f"Today: {mins} min | Pending: {pending} | Offline",
+                f"Focused today: {mins} min | Pending: {pending}",
             )
             for i, title in enumerate(
                 [
@@ -108,6 +143,9 @@ class Agent:
             gui.PostMessage(self.hwnd, c.WM_NULL, 0, 0)
         finally:
             gui.DestroyMenu(menu)
+        if cmd == OPEN_VIEWER:
+            self.show_viewer()
+            return
         marker = self.root / "paused"
         if cmd == 1:
             self.engine.policy = Policy.load(self.policy)
@@ -143,7 +181,7 @@ class Agent:
                     gui.DestroyWindow(hwnd)
                 else:
                     timed = self.engine.resume_at is not None
-                    self.engine.tick(now_ms(), time.monotonic(), observe)
+                    self.tick()
                     if (
                         timed
                         and self.engine.resume_at is None
@@ -162,7 +200,9 @@ class Agent:
                 return 1
             elif msg == c.WM_ENDSESSION:
                 self.engine.block("shutdown", bool(w), now_ms())
-            elif msg == TRAY and l in (c.WM_RBUTTONUP, c.WM_LBUTTONUP):
+            elif msg == TRAY and l == c.WM_LBUTTONUP:
+                self.show_viewer()
+            elif msg == TRAY and l == c.WM_RBUTTONUP:
                 self.menu()
             elif msg == self.restart:
                 self.tray(gui.NIM_ADD)
@@ -196,6 +236,14 @@ class Agent:
         self.hwnd = gui.CreateWindow(
             wc.lpszClassName, "LifeAPI", 0, 0, 0, 0, 0, 0, 0, wc.hInstance, None
         )
+        self.icon = gui.LoadImage(
+            0,
+            str(Path(__file__).parent.parent / "desktop" / "lifeapi.ico"),
+            c.IMAGE_ICON,
+            0,
+            0,
+            c.LR_LOADFROMFILE | c.LR_DEFAULTSIZE,
+        )
         win32ts.WTSRegisterSessionNotification(self.hwnd, 0)
         self.tray(gui.NIM_ADD)
         timer = ctypes.windll.user32.SetTimer
@@ -205,12 +253,13 @@ class Agent:
             ctypes.c_uint,
             ctypes.c_void_p,
         ]
-        if not timer(self.hwnd, 1, 1000, None):
+        if not timer(self.hwnd, 1, 250, None):
             raise ctypes.WinError()
         try:
             gui.PumpMessages()
         finally:
             gui.Shell_NotifyIcon(gui.NIM_DELETE, (self.hwnd, 1))
+            gui.DestroyIcon(self.icon)
             if not self.failed:
                 self.store.record(now_ms(), None, "exit")
             self.store.db.close()

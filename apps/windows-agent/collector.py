@@ -11,6 +11,13 @@ class Policy(BaseModel):
     model_config = ConfigDict(extra="forbid")
     idle_seconds: Seconds = 120
     idle_overrides: dict[str, Seconds] = Field(default_factory=dict)
+    alongside_include: list[str] = Field(
+        default_factory=lambda: [
+            "valorant-win64-shipping.exe",
+            "chatgpt.exe",
+            "discord.exe",
+        ]
+    )
     excluded: list[str] = Field(
         default_factory=lambda: [
             "keepass.exe",

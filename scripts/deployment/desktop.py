@@ -15,7 +15,7 @@ def main() -> None:
             view.main(self_check=True)
         except Exception as error:
             raise SystemExit(1) from error
-    elif not sys.argv[1:]:
+    elif sys.argv[1:] in ([], ["--viewer"]):
         view.main()
     else:
         raise SystemExit(2)

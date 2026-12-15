@@ -7,8 +7,9 @@ from packages.events import Event
 
 
 class Store:
-    def __init__(self, path: Path, zone: str) -> None:
+    def __init__(self, path: Path, zone: str, *, checkpoint_ms: int = 5000) -> None:
         self.zone = zone
+        self.checkpoint_ms = checkpoint_ms
         self.db = sqlite3.connect(path, timeout=3)
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.execute("PRAGMA journal_mode=WAL")
@@ -41,7 +42,7 @@ class Store:
     def record(self, now: int, app: str | None, reason: str) -> None:
         current = self.current
         if current and current[1] == app:
-            if now - current[3] >= 5000:
+            if now - current[3] >= self.checkpoint_ms:
                 with self.db:
                     self.db.execute(
                         "UPDATE sessions SET end_ms=? WHERE id=?", (now, current[0])

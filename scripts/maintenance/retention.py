@@ -47,6 +47,7 @@ if __name__ == "__main__":
     path = Path(os.environ["LOCALAPPDATA"]) / "LifeAPI" / "activity.sqlite3"
     mode = "rw" if args.apply else "ro"
     database = sqlite3.connect(path.as_uri() + "?mode=" + mode, uri=True)
+    database.execute("PRAGMA foreign_keys=ON")
     try:
         count = prune(database, args.days, args.apply)
         print("Removed" if args.apply else "Eligible", count)
