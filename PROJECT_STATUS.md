@@ -1,3 +1,23 @@
+## M10 collector launch and packaging review · 2026-12-15
+
+Added Start-LifeAPI.cmd and Windows setup dependencies. The viewer now
+supports previous days and caps today's totals at the current time.
+Android installation checks release identity, permissions and content.
+Firefox normalizes exclusions and pauses when settings are invalid.
+
+Two local passes each succeeded with 59 Python tests, 9 dashboard tests,
+7 extension tests, TypeScript, Ruff, pip check, launcher prerequisites,
+hidden Tk navigation and release APK checks. The first tray probe expected a
+persistent marker from --paused. Inspection showed it is process-local.
+Two corrected isolated runs confirmed tray startup, zero sessions and
+clean shutdown. The rebuilt XPI matched the seven packaged files twice.
+No personal tracking started during these checks. The user's monitor was
+not running at inspection. Windows automatic startup remains disabled.
+
+The physical Galaxy A36 check is deferred. Native X11, Firefox signing,
+private network deployment, scheduled execution and sustained benchmarks
+remain open. No release readiness claim is made.
+
 ## M10 Windows synchronization credentials · 2026-12-15
 
 Reproduced two failures in isolated tests. An empty queue could send a

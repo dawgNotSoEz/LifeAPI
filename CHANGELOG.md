@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-15
+
+- Added a Windows launcher and day navigation for the Windows and X11 viewer.
+- Added Android release checks before USB installation and safer Firefox domain exclusions.
+- Added optional scheduled backups, authenticated archive checks and PostgreSQL restore diagnostics.
+- Hardened Windows credential replacement, retention and dashboard sign-out during outages.
+
 ## 2026-12-14 · Foundation
 
 Initialized the monorepo, preserved specifications, introduced event schema v1, added local PostgreSQL setup, credential generation, contract tests and CI.
