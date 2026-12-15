@@ -60,12 +60,24 @@ def upload(db: sqlite3.Connection, client: httpx.Client, auth: Credential) -> in
 
 
 def pair(
-    db: sqlite3.Connection, client: httpx.Client, path: Path, rotate: bool
+    db: sqlite3.Connection,
+    client: httpx.Client,
+    path: Path,
+    rotate: bool,
+    *,
+    password: str | None = None,
 ) -> None:
     import win32crypt
 
     device = db.execute("SELECT device FROM identity").fetchone()[0]
-    login = client.post("auth/login", json={"password": getpass("Owner password: ")})
+    login = client.post(
+        "auth/login",
+        json={
+            "password": password
+            if password is not None
+            else getpass("Owner password: ")
+        },
+    )
     login.raise_for_status()
     headers = {"Authorization": "Bearer " + login.json()["token"]}
     try:
