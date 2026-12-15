@@ -293,5 +293,30 @@ def test_firefox_enrichment() -> None:
         children = client.get("activity/websites", headers=owner).json()
         assert len(children) == 1 and children[0]["parent"] == parent["session_id"]
         assert children[0]["started"] == "2026-12-14T00:15:00Z"
+        for filters in (
+            {"device": extension},
+            {"end": "2026-12-14T00:15:00Z"},
+            {"start": "2026-12-14T06:00:00+05:30"},
+        ):
+            assert (
+                client.get("activity/websites", headers=owner, params=filters).json()
+                == []
+            )
+        assert (
+            client.get(
+                "activity/websites",
+                headers=owner,
+                params={"device": desktop, "start": "2026-12-14T00:16:00Z"},
+            ).json()
+            == children
+        )
+        assert (
+            client.get(
+                "activity/websites",
+                headers=owner,
+                params={"start": row["occurred_at"], "end": row["occurred_at"]},
+            ).status_code
+            == 422
+        )
         assert len(client.get("activity/sessions", headers=owner).json()) == 1
     engine.dispose()

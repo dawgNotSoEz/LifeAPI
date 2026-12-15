@@ -10,6 +10,7 @@ async function relay(req: NextRequest) {
       ? [
           "devices",
           "activity/sessions",
+          "activity/websites",
           "analytics/attention",
           "analytics/consumption",
           "goals",

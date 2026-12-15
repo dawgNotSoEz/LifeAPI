@@ -10,7 +10,7 @@ The live routes are listed in the running server's /docs. Prefix routes with /ap
 
 Only a paired device token can POST /collectors/heartbeat or /events/batch. The events array accepts 1–500 items within a 1 MiB request. An acknowledged list is returned only after the transaction commits. Reusing an event ID with different data fails the batch. The Windows worker maps its provisional user ID to the authenticated owner on upload. Completed sessions derive start time from end time minus duration. Other event types are retained for later processors.
 
-M5 adds GET /activity/websites for the owner. Browser events can arrive first. Each returned interval is clipped to its paired Firefox desktop parent. The collection is separate from app totals.
+GET /activity/websites accepts owner authentication, offset, limit (1–500), optional timezone-aware start and end, and a Windows parent device UUID in device. The range selects intersections before pagination. Responses retain the parent-clipped interval, so callers clip it to the selected day. Browser events can arrive first. Website intervals are separate from app totals.
 
 M6 adds GET /analytics/attention with UTC start, end and optional device. Results include the previous equal-length period. Observed fraction measures known active time divided by the selected window, not collector uptime. GET and POST /analytics/classification support owner categories and app corrections. Omit app to add a category. A correction applies across all dates.
 

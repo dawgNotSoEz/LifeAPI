@@ -28,6 +28,7 @@ import {
 import {
   day,
   Device,
+  domainTimes,
   duration,
   range,
   Session,
@@ -171,6 +172,25 @@ function Dashboard() {
     refetchInterval: 60000,
   });
   const data = stats.data;
+  const sites = useQuery({
+    queryKey: ["websites", first, last, device, stats.dataUpdatedAt],
+    enabled: tab === "Overview" && !!data?.items.length,
+    retry: false,
+    gcTime: 0,
+    queryFn: () => {
+      const { start, end } = range(first, last);
+      return domainTimes(data?.items ?? [], (offset) => {
+        const params = new URLSearchParams({
+          start: start.toISOString(),
+          end: end.toISOString(),
+          limit: "500",
+          offset: String(offset),
+        });
+        if (device) params.set("device", device);
+        return request("activity/websites?" + params);
+      });
+    },
+  });
   const refresh = () => client.invalidateQueries();
   if (
     devices.error?.message === "Sign in required" ||
@@ -310,11 +330,13 @@ function Dashboard() {
               onChange={(e) => setDevice(e.target.value)}
             >
               <option value="">All devices</option>
-              {devices.data?.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
+              {devices.data
+                ?.filter((d) => d.platform !== "browser")
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
             </select>
           </section>
         )}
@@ -409,6 +431,49 @@ function Dashboard() {
                         }}
                       >
                         <span>{name}</span>
+                        <b>{duration(ms)}</b>
+                        <i style={{ width: (100 * ms) / data.total + "%" }} />
+                      </button>
+                    ))}
+                  </div>
+                </article>
+                <article>
+                  <h2>Firefox websites</h2>
+                  <p>
+                    Matched to Firefox sessions and already included in device
+                    time.
+                  </p>
+                  {sites.isError ? (
+                    <p role="alert">
+                      Website activity unavailable.{" "}
+                      <button onClick={() => sites.refetch()}>Retry</button>
+                    </p>
+                  ) : sites.isPending ? (
+                    <p>Loading websites…</p>
+                  ) : !sites.data.length ? (
+                    <p>No matching website intervals.</p>
+                  ) : (
+                    <div className="ranking">
+                      {sites.data.map(({ domain, ms }) => (
+                        <div className="row" key={domain}>
+                          <div style={{ overflowWrap: "anywhere" }}>
+                            {domain}
+                          </div>
+                          <b>{duration(ms)}</b>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </article>
+                <article>
+                  <h2>Time by device</h2>
+                  <div className="ranking">
+                    {data.devices.map(([id, ms]) => (
+                      <button key={id} onClick={() => setDevice(id)}>
+                        <span>
+                          {devices.data.find((d) => d.id === id)?.name ??
+                            "Unknown device"}
+                        </span>
                         <b>{duration(ms)}</b>
                         <i style={{ width: (100 * ms) / data.total + "%" }} />
                       </button>

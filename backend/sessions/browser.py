@@ -1,5 +1,5 @@
 import re
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -44,7 +44,15 @@ def save_browser(db: Connection, event: Event) -> None:
     )
 
 
-def children(db: Connection, uid: str, offset: int, limit: int) -> list[dict]:
+def children(
+    db: Connection,
+    uid: str,
+    offset: int,
+    limit: int,
+    start: datetime | None = None,
+    end: datetime | None = None,
+    device: UUID | None = None,
+) -> list[dict]:
     query = (
         select(
             activity.c.id,
@@ -75,6 +83,14 @@ def children(db: Connection, uid: str, offset: int, limit: int) -> list[dict]:
         .offset(offset)
         .limit(limit)
     )
+    if start:
+        boundary = start.astimezone(UTC)
+        query = query.where(browser.c.ended > boundary, activity.c.ended > boundary)
+    if end:
+        boundary = end.astimezone(UTC)
+        query = query.where(browser.c.started < boundary, activity.c.started < boundary)
+    if device:
+        query = query.where(activity.c.device == str(device))
     return [
         {
             "parent": r.id,

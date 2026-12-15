@@ -40,6 +40,7 @@ export function duration(ms: number) {
 }
 export function summarize(rows: Row[], start: Date, end: Date) {
   const apps = new Map<string, number>(),
+    devices = new Map<string, number>(),
     hours = Array<number>(24).fill(0);
   let total = 0,
     estimated = 0;
@@ -49,6 +50,7 @@ export function summarize(rows: Row[], start: Date, end: Date) {
     if (until <= t) return [];
     const ms = until - t;
     total += ms;
+    devices.set(row.device, (devices.get(row.device) ?? 0) + ms);
     if (row.estimated) estimated += ms;
     apps.set(row.app, (apps.get(row.app) ?? 0) + ms);
     const entry = {
@@ -78,6 +80,59 @@ export function summarize(rows: Row[], start: Date, end: Date) {
     hours,
     total,
     estimated,
+    devices: [...devices.entries()].sort((a, b) => b[1] - a[1]),
     apps: [...apps.entries()].sort((a, b) => b[1] - a[1]),
   };
+}
+
+const Website = Session.pick({
+  device: true,
+  started: true,
+  ended: true,
+}).extend({
+  parent: z.string().uuid(),
+  domain: z.string().min(1).max(253),
+});
+
+// Parent sessions already reflect the selected device and local date boundaries.
+export async function domainTimes(
+  rows: Row[],
+  fetchPage: (offset: number) => Promise<unknown>,
+) {
+  const parents = new Map(
+    rows.filter((r) => r.app === "firefox.exe").map((r) => [r.id, r]),
+  );
+  const intervals = new Map<string, Map<string, [number, number][]>>();
+  if (!parents.size) return [];
+  for (let offset = 0; ; offset += 500) {
+    const page = Website.array().parse(await fetchPage(offset));
+    for (const site of page) {
+      const parent = parents.get(site.parent);
+      if (!parent || parent.device !== site.device) continue;
+      const from = Math.max(
+        Date.parse(site.started),
+        Date.parse(parent.started),
+      );
+      const to = Math.min(Date.parse(site.ended), Date.parse(parent.ended));
+      if (to <= from) continue;
+      const devices =
+        intervals.get(site.domain) ?? new Map<string, [number, number][]>();
+      const spans = devices.get(site.device) ?? [];
+      spans.push([from, to]);
+      devices.set(site.device, spans);
+      intervals.set(site.domain, devices);
+    }
+    if (page.length < 500) break;
+  }
+  return Array.from(intervals, ([domain, devices]) => {
+    let ms = 0;
+    for (const spans of devices.values()) {
+      let end = -Infinity;
+      for (const [from, to] of spans.sort((a, b) => a[0] - b[0])) {
+        ms += Math.max(0, to - Math.max(from, end));
+        end = Math.max(end, to);
+      }
+    }
+    return { domain, ms };
+  }).sort((a, b) => b.ms - a.ms);
 }

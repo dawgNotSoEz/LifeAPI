@@ -317,11 +317,20 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         return {"acknowledged": [str(e.event_id) for e in data.events]}
 
     @api.get("/activity/websites")
-    def websites(authorization: Auth, offset: int = 0, limit: int = 100) -> list[dict]:
-        if offset < 0 or not 1 <= limit <= 500:
+    def websites(
+        authorization: Auth,
+        offset: int = 0,
+        limit: int = 100,
+        start: AwareDatetime | None = None,
+        end: AwareDatetime | None = None,
+        device: UUID | None = None,
+    ) -> list[dict]:
+        if offset < 0 or not 1 <= limit <= 500 or (start and end and end <= start):
             raise HTTPException(422)
         with pool.begin() as db:
-            return children(db, owner(db, authorization), offset, limit)
+            return children(
+                db, owner(db, authorization), offset, limit, start, end, device
+            )
 
     @api.get("/activity/sessions")
     @api.get("/events")
