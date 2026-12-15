@@ -98,3 +98,17 @@ Restore validates the encrypted archive and creates a separate database. It neve
 Use POST /api/v1/privacy/retention with an owner bearer token and an empty JSON object for a dry run. Review raw_days, scroll_days and session_days defaults of 90, 90 and 730. Only apply approved changes by explicitly setting the apply query parameter to true. POST /api/v1/privacy/delete with an aware before timestamp previews removal of completed records through that instant. The confirm field must be true to execute. Expired raw records retain minimal replay markers so a retry cannot recreate the deleted payload. Derived sessions age separately under retention. Manual deletion also removes related feedback and browser intervals. Analytics and reports are computed on demand. Archived backups, exports and device-local copies are independent.
 
 Run python -m scripts.maintenance.retention to preview Windows cleanup. --days defaults to seven since acknowledgment. Only --apply removes eligible acknowledged sessions. Unsynchronized rows are retained. No unattended purge is enabled.
+
+## Windows Host preview
+
+See [Start here](START-HERE.md#start-the-host) for normal operation. The unsigned executable extracts its runtimes to a temporary directory at launch. Keep free space for extraction and history. Close Host normally before replacing the executable. Removing the EXE leaves the data intact. Keep the entire %LOCALAPPDATA%\LifeAPI\host folder private. DPAPI binds cluster credentials to the Windows profile. PostgreSQL files are unencrypted at rest. Do not assume the Docker backup scripts cover this database.
+
+To build on Windows x64 with Python 3.12, a .venv and Node 24, run from the checkout in PowerShell.
+
+~~~powershell
+.venv\Scripts\python -m pip install -r requirements.txt -r apps/windows-agent/requirements.txt -r scripts/deployment/requirements.txt
+npm.cmd --prefix apps/dashboard ci
+.\scripts\deployment\package-host.ps1
+~~~
+
+The script builds standalone Next.js, stages checksum-pinned PostgreSQL from Maven Central and checks the EXE twice before writing dist/Host-SHA256SUMS.txt. Use a clean checkout for releases. See [database notices](docs/host-licenses/SOURCES.md).

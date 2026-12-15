@@ -27,3 +27,7 @@ Initialized the monorepo, preserved specifications, introduced event schema v1, 
 - M9 added evidence-bound local model selection, reports and deterministic fallback.
 
 - M10 added Windows and Android packaging, Firefox test packaging, private HTTPS configuration, audited privacy cleanup, local retention and encrypted database recovery with selectable restore targets.
+
+## 2026-12-16 · Host preview 3
+
+Added a standalone Windows Host with owner setup, start and stop, automatic or fixed ports, dashboard launch and copyable local and phone addresses. The [setup guide](START-HERE.md) covers device pairing and the private HTTPS prerequisite.

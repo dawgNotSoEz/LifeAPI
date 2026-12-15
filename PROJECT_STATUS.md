@@ -1,3 +1,11 @@
+## Windows Host preview 3 · 2026-12-16
+
+LifeAPI Host packages the existing LifeOS dashboard and FastAPI with Node 24.18.0 and PostgreSQL 16.16 for Windows x64. See apps/host, scripts/deployment/host*.py, package-host.ps1, the dashboard build switch and tests/test_host*.py. Auto reuses a local port or finds a free one. Manual selection reports conflicts. The database is per Windows account and independent of Docker.
+
+Both local Python runs passed 93 tests. Ruff passed after formatting. Both unsigned EXE checks passed, including owner login through the UI relay and direct API, same-port restart, cookie authentication, origin rejection, port conflict, static assets and shutdown. One snapshot during a packaged check showed approximately 227 MiB combined private memory across the host, Node and PostgreSQL. This is neither a peak nor a gaming benchmark.
+
+Only loopback is enabled. Phone HTTPS requires an existing private proxy. Physical phone testing remains deferred. Cold startup on a clean second PC, long-running resource use, forced termination, portable backups and full device sync against this package remain unverified. Next verification covers these scenarios and real Galaxy A36 pairing.
+
 ## Windows preview 2 · 2026-12-16
 
 Added tray reopen and restore, a pulse icon, one-second viewer refresh,

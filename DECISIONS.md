@@ -13,3 +13,7 @@ Attention v1 uses a sweep over half-open intervals. Overlapping devices contribu
 Consumption v1 uses the blueprint weights. Duration saturates at 45 minutes, scroll counts at 120, reopens at four in one hour and rapid transitions at six short intervals in ten minutes. Missing contributions are not redistributed. Fewer than two positive signals yields Unknown. An intentional response suppresses the estimate. Reduction defaults to 25% only on explicitly unplanned activity. Reminder cooldown defaults to two hours.
 
 Goal progress counts the union of matched app time within each schedule. Overlap with a nonmatching app is ambiguous. Estimated intervals are excluded. Focus consistency uses the longest matched run relative to the shorter of target and 25 minutes. Intent is matched time over unambiguous activity. Recovery decreases linearly over 15 minutes after a measured interruption. Missing components have their weights redistributed. Rest and missing activity are unscored. Scores are heuristic.
+
+## Separate Windows Host
+
+Keep the heavier web and database processes optional for people using only the monitor. Bind one loopback socket before initialization and route the dashboard through FastAPI. This gives collectors a stable API address while internal ports can change. One Windows profile owns one database, even across port changes. The phone field formats an existing private HTTPS origin. Host leaves DNS, firewall, Tailscale and certificates untouched.

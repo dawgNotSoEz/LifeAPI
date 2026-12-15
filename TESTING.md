@@ -36,3 +36,6 @@ database, a disposable owner and loopback servers. It checks HttpOnly login,
 rejection of opaque origins, cookie removal after normal and failed server
 logout, and the remaining server session after an injected 503.
 
+## Windows host
+
+After staging dependencies per DEPLOYMENT.md, run .venv\Scripts\python -m pytest tests -k host and .venv\Scripts\python -m scripts.deployment.host --self-check. The latter starts an isolated database with a generated owner password, checks the web and direct login routes, then restarts and verifies persistence. The packaged --self-check does the same and writes a sibling .check.log on failure. Keep diagnostics private. Windows integrations skip when platform or staged binaries are unavailable.

@@ -1,14 +1,20 @@
 # LifeAPI
 
-**Just want to use LifeAPI?** [Download the Windows app](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.2/LifeAPI-Desktop.exe) · [Start here for Windows, Android and Firefox](START-HERE.md)
-
-The rest of this README covers development and hosting your own server.
-
 LifeAPI records which apps you use and for how long. You can review activity on one PC, or pair devices with a private server for a shared timeline, focus metrics, goals and reports.
+
+## Start without a terminal
+
+1. [Download LifeAPI Desktop](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.2/LifeAPI-Desktop.exe) on Windows 11 x64. Open it and choose **Start monitoring** for local PC history.
+2. For the shared LifeOS dashboard, also [download LifeAPI Host](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.3/LifeAPI-Host.exe). Open it, create an owner password of at least 14 characters on first use, and click **Start host**. Keep the host window open. It runs its own PostgreSQL database independently of Docker. Existing Docker accounts and history stay separate.
+3. Click **Open** next to **LifeOS dashboard**. In Desktop, select **Connect to LifeOS**, paste the **Windows and Firefox** API address from Host, enter the owner password and choose **Pair and sync**.
+
+The dashboard and API share one local port. For example, the dashboard might use `http://127.0.0.1:3210/` and the API `http://127.0.0.1:3210/api/v1`. **Auto** tries the previous port first, then a free port. You can enter a fixed port from 1024 through 65535. Use the addresses shown in Host.
+
+See [Start here](START-HERE.md) for phone pairing through an existing private HTTPS proxy, the optional Firefox extension, and how to stop and restart the host.
 
 **Start here** · [Monitoring guide](MONITORING.md) · [Deployment](DEPLOYMENT.md) · [Current verification status](PROJECT_STATUS.md)
 
-## Run on Windows
+## Run on Windows from source
 
 For local tracking you need Git and Python 3.12 with Tk. Docker, a phone and an account are optional. From PowerShell in the repository root, run the setup once.
 
@@ -43,7 +49,7 @@ On Android, grant **Usage Access** and choose **Start tracking**. Accessibility 
 
 ## Run the optional LifeOS dashboard
 
-The dashboard reads completed sessions from the API. Local PC history appears after the collector pairs and syncs. Use Python 3.12, Docker Desktop with Linux containers, and Node.js 24. Start Docker and run these commands from the repository root in separate PowerShell terminals.
+These steps run the separate development stack. If you use LifeAPI Host, skip this section. For development use Python 3.12, Docker Desktop with Linux containers, and Node.js 24. Start Docker and run these commands from the repository root in separate PowerShell terminals.
 
 **1. Start PostgreSQL and the API.** Run the owner creation command only on first setup.
 

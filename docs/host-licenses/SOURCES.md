@@ -1,0 +1,1 @@
+The Windows x64 package includes [PostgreSQL 16.16](https://github.com/postgres/postgres/blob/REL_16_16/COPYRIGHT) via the Zonky embedded PostgreSQL distribution. See postgresql-16.16.txt for its license. Node ships with LICENSE-node.txt in host-dashboard.

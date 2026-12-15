@@ -28,19 +28,31 @@ Tap **Open Usage Access settings**, allow LifeAPI, return and tap **Start tracki
 
 ## I want one view of all my devices
 
-**LifeOS** is the shared dashboard. The Windows app above shows PC history locally. To see all devices together, you need one running LifeAPI server and dashboard. The downloads do not set up that server. If nobody has set it up yet, use the [hosting instructions](README.md#run-the-optional-lifeos-dashboard) or ask someone you trust to help. Keep the server private.
+**LifeOS** is the shared dashboard. Keep Desktop for monitoring and run **LifeAPI Host** on the same Windows PC to serve the dashboard and API.
 
-Have the dashboard link, the owner's password and the server addresses ready. Use your own account on your own devices. All devices must connect to the same server.
+### Start the host
+
+1. [Download LifeAPI-Host.exe](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.3/LifeAPI-Host.exe) and double-click it. On first use, create and confirm an owner password of at least 14 characters. Save it for signing in and pairing devices.
+2. Leave **Local port** on **Auto** to reuse the previous port when available or find a free one. For a stable address, especially when configuring a phone, enter a free, browser-compatible port from 1024 through 65535.
+3. Click **Start host**. When **Running** appears, choose **Open** beside **LifeOS dashboard** and sign in. Keep this window open while you use LifeOS or sync devices.
+
+Use the addresses shown in Host. Both use the same port. For example, if the port is 3210, open `http://127.0.0.1:3210/` in your browser and copy `http://127.0.0.1:3210/api/v1` for Windows and Firefox.
+
+Host creates its own database under `%LOCALAPPDATA%\LifeAPI\host`. It runs independently of Docker and starts with a new account and empty history. It does not import earlier Docker records. If you already use the [development stack](README.md#run-the-optional-lifeos-dashboard), you can keep using that server and its existing addresses instead.
 
 ### 1. Connect Windows first
 
-Open the Windows app and start monitoring. Click **Connect to LifeOS**. Enter the server address, usually `http://127.0.0.1:8000/api/v1` when hosted on this PC. Enter the owner password and click **Pair and sync**. This sends completed history, including earlier unsent sessions.
+Open LifeAPI Desktop and start monitoring. Click **Connect to LifeOS**. In Host, click **Copy** beside **Windows and Firefox · direct API** and paste that address into Desktop. Enter the owner password and click **Pair and sync**. This sends completed history, including earlier unsent sessions.
 
 Keep the connection window open for automatic uploads. To reconnect later, enter the exact same address and choose **Sync saved PC**. If this PC was already registered but lost its key, use **Replace key** with the owner password. This invalidates the old key. Closing the connection window stops new uploads, and you can keep collecting offline.
 
 ### 2. Connect Android
 
-While tracking is enabled, enter the private **HTTPS** address ending in `/api/v1` that the phone can reach, then the owner password. Tap **Pair phone**, then **Sync now**. The phone must trust the server's certificate. The address `127.0.0.1` on the phone points to the phone itself.
+Phone sync requires an existing private HTTPS proxy on the host PC and a certificate the phone trusts. Without one, you can keep using the local phone summary. The phone's `127.0.0.1` points to the phone itself.
+
+1. Choose a fixed host port. Configure your private proxy to forward **only** `/api/v1/*` to the host, keeping the full request path. For port 3210 the upstream is `http://127.0.0.1:3210` and the upstream HTTP header must be `Host: 127.0.0.1:3210`. Keep the dashboard and database private.
+2. In Host, enter the private HTTPS origin in **Phone API**, for example `https://pc.example.ts.net`. Use your own hostname without a path. **Copy phone link** adds `/api/v1`. This button formats the address only. It does not create the proxy or certificate.
+3. Transfer that link to the phone. While tracking is enabled, enter the link and the owner password in LifeAPI. Tap **Pair phone**, then **Sync now**.
 
 ### 3. Add website details in Windows Firefox
 
@@ -54,10 +66,14 @@ The extension records focused domains, excluding private browsing. It does not s
 
 ### 4. See everything together
 
-Open [LifeOS on the server PC](http://127.0.0.1:3000/) or use your private dashboard link. Sign in and choose **Overview → All devices**.
+In Host, click **Open** beside **LifeOS dashboard**. Sign in and choose **Overview → All devices**.
 
 - **Time by device** shows each device's total. Click one to see its apps. Choose **All devices** to return.
 - **Firefox websites** breaks down time already counted under Windows Firefox. A 20-minute visit adds no extra time to a 20-minute Firefox session.
 - **Timeline** shows which apps you used and when. If you used a PC and phone at the same time, both contribute to tracked device time.
 
 If the page is empty, switch apps to finish a session, check the date, then check **Devices** for the last sync. Website details appear only when both the PC session and the matching Firefox interval have arrived.
+
+### Stop and restart
+
+Click **Stop host** or close the Host window to stop the server and dashboard. Saved history stays on the PC. The tray monitor can continue recording offline. Reopen Host and click **Start host** to resume. If Auto chose a different port, use the updated links. To reuse saved Windows credentials, return to the original port once it is free.
