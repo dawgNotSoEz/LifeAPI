@@ -4,11 +4,29 @@ The React Native UI calls the Kotlin module in android/app/src/main/java/com/lif
 
 For the signed Windows-to-phone installation path see [Monitoring](../../MONITORING.md).
 
+## Check a release before installing
+
+From the repository root run `./scripts/deployment/install-phone.ps1 -VerifyOnly`
+with the project Python environment and local Android SDK installed. This
+checks the signature, release package, launcher, ARM64 support, archive
+integrity, bundled JavaScript and permission allowlist without contacting a
+phone. The signature check validates integrity but does not pin the signer.
+Only install a release from your trusted build. Omit `-VerifyOnly` to run
+the same checks before installing on one authorized USB phone.
+
+The current release requires Android 10 or newer. It declares Usage Access,
+Internet, network state, wake lock, boot completion, foreground service and
+an app-specific permission for internal broadcast receivers. If a build adds
+a permission, installation stops until the declaration is reviewed.
+Usage Access requires approval in Settings. The optional scroll counter
+requires separate Accessibility approval. APK checks cannot verify actual
+background operation or consent on your device.
+
 ## Building on Windows
 
 Use Node 24, a JDK compatible with Gradle 9.4.1 and Android command line tools. Install platform-tools, platforms;android-37.0, build-tools;37.0.0, build-tools;36.0.0, ndk;28.2.13676358 and cmake;3.22.1. Set ANDROID_HOME or use the project-local .tools/android directory. Run scripts/development/android.ps1 from the repository root. The script checks TypeScript, runs JUnit, builds an ARM64 preview with bundled JS and verifies its signature. The preview package com.lifeapi.preview uses debug signing. It is intended for personal testing only.
 
-Release signing is separate. Set LIFEAPI_KEYSTORE, LIFEAPI_STORE_PASSWORD, LIFEAPI_KEY_ALIAS and LIFEAPI_KEY_PASSWORD privately in the build environment before assembleRelease. Keep the signing key out of Git. Release signing and updates require verification in M10.
+Release signing is separate. Use `python -m scripts.deployment.android_release` from the repository root to reuse the existing Windows signing identity. Keep the signing key out of Git. Updating an installed release still requires device verification.
 
 ## Operation and privacy
 
