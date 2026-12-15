@@ -1,4 +1,19 @@
 "use strict";
+function validHost(host) {
+  return host.length <= 253 && /^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/.test(host);
+}
+function exclusions(entries) {
+  const hosts = new Set();
+  for (const item of entries) {
+    const value = item.trim();
+    if (!value) continue;
+    if (/[\s/@:#?*%\\]/.test(value)) throw Error("Expected a domain");
+    const host = new URL("https://" + value).hostname.replace(/\.$/, "");
+    if (!validHost(host)) throw Error("Invalid domain");
+    hosts.add(host);
+  }
+  return [...hosts];
+}
 function visibleDomain(tab, focused, active, excluded) {
   if (!tab || tab.incognito !== false || !focused || !active || !tab.active)
     return null;
@@ -7,8 +22,8 @@ function visibleDomain(tab, focused, active, excluded) {
     if (!["http:", "https:"].includes(url.protocol)) return null;
     const host = url.hostname.toLowerCase().replace(/\.$/, "");
     if (
-      !/^[a-z0-9.-]+$/.test(host) ||
-      excluded.some((e) => host === e || host.endsWith("." + e))
+      !validHost(host) ||
+      exclusions(excluded).some((e) => host === e || host.endsWith("." + e))
     )
       return null;
     return host;
@@ -41,4 +56,4 @@ function transition(current, domain, now, restarting = false) {
   };
 }
 if (typeof module !== "undefined")
-  module.exports = { visibleDomain, transition };
+  module.exports = { visibleDomain, transition, exclusions };

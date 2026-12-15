@@ -222,14 +222,16 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
   if (msg.action === "settings")
     await serial(async () => {
       await record(null);
+      let excluded;
+      try {
+        excluded = exclusions(msg.excluded.split(","));
+      } catch {
+        await local.set({ enabled: false });
+        await browser.action.setBadgeText({ text: "" });
+        throw Error("Invalid exclusions");
+      }
       const enabled = !!msg.enabled && !!(await state()).config;
-      await local.set({
-        enabled,
-        excluded: msg.excluded
-          .split(",")
-          .map((e) => e.trim().toLowerCase())
-          .filter(Boolean),
-      });
+      await local.set({ enabled, excluded });
       await browser.action.setBadgeText({ text: enabled ? "ON" : "" });
       await observe();
     });

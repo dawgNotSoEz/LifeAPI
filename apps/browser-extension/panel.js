@@ -27,7 +27,13 @@ async function send(action, fields = {}) {
     el("controls").hidden = !state.paired;
     el("enabled").checked = state.enabled;
     el("excluded").value = state.excluded;
-  } catch {
+  } catch (error) {
+    if (error.message === "Invalid exclusions") {
+      el("enabled").checked = false;
+      el("status").textContent =
+        "Tracking paused. Enter domains only, without URLs, paths or wildcards.";
+      return;
+    }
     el("status").textContent =
       "Request failed. Check API access and credentials.";
   }
