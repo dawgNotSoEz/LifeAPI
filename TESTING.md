@@ -27,3 +27,12 @@ application database and exercises a daily snapshot through an in-process
 API. It checks restored activity, rejection of stale credentials, fresh
 login, token rotation, duplicate replay and a subsequent collector upload.
 
+## Dashboard session recovery
+
+Build apps/dashboard with npm run build and install the Playwright Chromium
+headless shell in that directory. From the repository root run
+`python -m scripts.diagnostics.dashboard_auth`. This uses an isolated SQLite
+database, a disposable owner and loopback servers. It checks HttpOnly login,
+rejection of opaque origins, cookie removal after normal and failed server
+logout, and the remaining server session after an injected 503.
+

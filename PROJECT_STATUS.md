@@ -1,3 +1,13 @@
+## M10 production dashboard authentication verification · 2026-12-15
+
+Built a separate production copy with one worker. Headless Chromium passed
+normal and failed logout against a temporary FastAPI instance three times.
+The final two runs also verified opaque-origin rejection and that only the
+session affected by a forced 503 remained in SQLite. Both paths cleared
+the browser cookie and stayed signed out after reload. The outage displayed
+the revocation warning. Ruff and Prettier passed. Added the check to CI,
+which has not run remotely. No owner services or tracking were restarted.
+
 ## M10 dashboard session handling · 2026-12-15
 
 Four regression checks initially failed for opaque origins, scheme mismatches,
