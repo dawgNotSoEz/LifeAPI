@@ -1,3 +1,20 @@
+## Desktop preview and shared activity dashboard · 2026-12-16
+
+Added a standalone Windows viewer with optional tray startup, graphical
+pairing, protected key reuse and periodic upload while connected. Added
+per-device totals and matched Firefox domains to the shared dashboard.
+See START-HERE.md for downloads and DEPLOYMENT.md for the separate server.
+
+Two passes succeeded with 60 Python tests, 11 dashboard tests and the
+production Chromium scenario. The browser used synthetic intervals on
+a disposable API to verify 90 Windows seconds plus 30 Android seconds
+with a nested 45-second site, then isolated the phone. Windows DPAPI
+pairing, saved key reuse, rotation and queue drain passed against FastAPI.
+The packaged viewer startup and paused tray checks passed twice with no
+activity recorded. APK integrity checks passed twice. Windows is unsigned,
+Firefox installation is temporary, Android Firefox is app-only and a
+physical phone and live Linux desktop still require verification.
+
 ## M10 collector launch and packaging review · 2026-12-15
 
 Added Start-LifeAPI.cmd and Windows setup dependencies. The viewer now

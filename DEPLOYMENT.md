@@ -1,5 +1,14 @@
 # Local development
 
+For the end-user downloads see [Start here](START-HERE.md).
+Run scripts/deployment/package.ps1 from a Windows checkout with Python
+3.12 and Tk after foundation setup. It builds the standalone
+dist/LifeAPI-Desktop.exe, the older tray-only dist/LifeAPI.exe and
+dist/LifeAPI-Firefox.xpi. Distribute the Desktop executable for local
+history and graphical pairing. Its --self-check flag initializes the
+viewer and pairing dialog without starting collection. Server setup is
+separate. Avoid running the CLI watch process and GUI sync concurrently.
+
 Run the README setup from a trusted checkout. Compose publishes PostgreSQL on loopback port 5432 by default. Change POSTGRES_PORT in .env for conflicts. The lifeapi_database volume survives docker compose stop. Run docker compose up -d --wait to resume.
 
 This setup targets a single private owner. The Compose initialization role remains privileged. Keep the installation private and do not expose the database port.

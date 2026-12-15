@@ -1,5 +1,9 @@
 # LifeAPI
 
+**Just want to use LifeAPI?** [Download the Windows app](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.1/LifeAPI-Desktop.exe) · [Start here for Windows, Android and Firefox](START-HERE.md)
+
+The rest of this README covers development and hosting your own server.
+
 LifeAPI records which apps you use and for how long. You can review activity on one PC, or pair devices with a private server for a shared timeline, focus metrics, goals and reports.
 
 **Start here** · [Monitoring guide](MONITORING.md) · [Deployment](DEPLOYMENT.md) · [Current verification status](PROJECT_STATUS.md)
