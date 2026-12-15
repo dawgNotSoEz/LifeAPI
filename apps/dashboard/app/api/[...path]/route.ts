@@ -29,26 +29,46 @@ async function relay(req: NextRequest) {
   const deny = (status: number) =>
     NextResponse.json({ error: "Request unavailable" }, { status });
   if (!allowed) return deny(404);
+  const protocol =
+    req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.slice(0, -1);
+  const host = req.headers.get("host");
   if (
     req.method !== "GET" &&
-    (!req.headers.get("origin") ||
-      new URL(req.headers.get("origin")!).host !== req.headers.get("host"))
+    (!host ||
+      !["http", "https"].includes(protocol) ||
+      req.headers.get("origin") !== `${protocol}://${host}`)
   )
     return deny(403);
+  const signedOut = (revoked: boolean) => {
+    const reply = NextResponse.json(
+      { ok: true, revoked },
+      {
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
+    reply.cookies.delete("lifeapi");
+    return reply;
+  };
+  const unavailable = () => (logout ? signedOut(false) : deny(503));
   const token = req.cookies.get("lifeapi")?.value;
+  if (!token && logout) return signedOut(false);
   if (!token && !login) return deny(401);
   const raw = process.env.LIFEAPI_API_URL;
-  if (!raw) return deny(503);
+  if (!raw) return unavailable();
   try {
     const base = new URL(raw);
     if (
-      base.protocol !== "https:" &&
-      !(
-        base.protocol === "http:" &&
-        ["127.0.0.1", "[::1]"].includes(base.hostname)
-      )
+      base.username ||
+      base.password ||
+      base.search ||
+      base.hash ||
+      (base.protocol !== "https:" &&
+        !(
+          base.protocol === "http:" &&
+          ["127.0.0.1", "[::1]"].includes(base.hostname)
+        ))
     )
-      return deny(503);
+      return unavailable();
     const body = login
       ? JSON.stringify(
           z.object({ password: z.string().max(512) }).parse(await req.json()),
@@ -81,23 +101,23 @@ async function relay(req: NextRequest) {
         signal: AbortSignal.timeout(15000),
       },
     );
-    if (!upstream.ok && !logout) return deny(upstream.status);
+    if (logout) return signedOut(upstream.ok || upstream.status === 401);
+    if (!upstream.ok) return deny(upstream.status);
     const data = await upstream.json();
-    const reply = NextResponse.json(login || logout ? { ok: true } : data, {
+    const reply = NextResponse.json(login ? { ok: true } : data, {
       headers: { "Cache-Control": "no-store" },
     });
     if (login)
       reply.cookies.set("lifeapi", z.string().parse(data.token), {
         httpOnly: true,
         sameSite: "strict",
-        secure: req.nextUrl.protocol === "https:",
+        secure: protocol === "https",
         maxAge: 28800,
         path: "/",
       });
-    if (logout) reply.cookies.delete("lifeapi");
     return reply;
   } catch {
-    return deny(503);
+    return unavailable();
   }
 }
 export { relay as GET, relay as POST, relay as DELETE };

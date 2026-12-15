@@ -84,6 +84,14 @@ function Brand() {
 function SignIn({ done }: { done: () => void }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (location.hash === "#local-signout") {
+      setError(
+        "Signed out on this browser. Server session revocation could not be confirmed.",
+      );
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+  }, []);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
@@ -236,8 +244,15 @@ function Dashboard() {
             aria-label="Sign out"
             onClick={async () => {
               try {
-                await request("auth/logout", "POST");
+                const result = await request("auth/logout", "POST");
                 client.clear();
+                if (
+                  result &&
+                  typeof result === "object" &&
+                  "revoked" in result &&
+                  result.revoked === false
+                )
+                  location.hash = "local-signout";
                 location.reload();
               } catch {
                 setNotice("Sign out failed. Retry when connected.");

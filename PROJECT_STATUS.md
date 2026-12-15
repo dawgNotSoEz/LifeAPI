@@ -1,3 +1,14 @@
+## M10 dashboard session handling · 2026-12-15
+
+Four regression checks initially failed for opaque origins, scheme mismatches,
+missing API configuration and offline logout. The dashboard now validates
+the full browser origin, requires an explicit API destination and expires
+the cookie locally if upstream logout fails. The login screen warns when
+revocation is unconfirmed. Moved this checkout's loopback URL into ignored
+apps/dashboard/.env.local. All nine dashboard tests and TypeScript passed,
+including HTTPS proxy cookie coverage. Browser verification and a fresh
+production build remain pending. No running service was restarted.
+
 ## M10 application recovery · 2026-12-15
 
 Two isolated PostgreSQL 16.2 runs passed using the migrated application

@@ -32,6 +32,13 @@ Build from the repository root after running the foundation setup. The commands 
 
 ## Private HTTPS
 
+Set LIFEAPI_API_URL in the dashboard process or apps/dashboard/.env.local
+to the trusted API base ending in /api/v1. Restart the dashboard after
+changes. Keep Next.js on loopback. The proxy must preserve Host and
+overwrite X-Forwarded-Proto with the browser-facing scheme. If the API is
+unreachable during sign-out, the dashboard clears its local cookie and
+warns that the server session may still be valid until expiry.
+
 Use the Caddyfile under infrastructure/caddy with an existing trusted certificate and key. Set LIFEAPI_HTTPS_NAME to the HTTPS site origin, LIFEAPI_PRIVATE_IP to the matching private interface IP, LIFEAPI_CERT_FILE and LIFEAPI_KEY_FILE to protected certificate paths and LIFEAPI_API_UPSTREAM and LIFEAPI_DASHBOARD_UPSTREAM to their loopback host and port. Run caddy validate --config infrastructure/caddy/Caddyfile followed by caddy run --config infrastructure/caddy/Caddyfile. Verify device trust and private reachability before pairing. Leave public ingress closed. The proxy routes /api/v1/* to FastAPI and all other paths to Next.js. Only loopback certificate and routing checks have run here. No private network or system trust settings were changed.
 
 ## Optional daily Windows backups
