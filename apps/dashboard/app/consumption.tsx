@@ -38,7 +38,8 @@ export function Consumption({
   device: string;
 }) {
   const cache = useQueryClient(),
-    [error, setError] = useState(false),
+    [message, setMessage] = useState(""),
+    [saving, setSaving] = useState(false),
     [suggest, setSuggest] = useState(false);
   const report = useQuery({
     queryKey: ["consumption", first, last, device],
@@ -66,22 +67,31 @@ export function Consumption({
       return;
     }
     const now = Date.now();
-    if (
-      items?.some(
-        (row) =>
-          row.suggest_break && now - row.started - row.duration_ms < 900000,
-      ) &&
-      now > Number(localStorage.getItem("nextReminder"))
-    ) {
-      localStorage.setItem(
-        "nextReminder",
-        String(now + settings.cooldown_minutes * 60000),
-      );
-      setSuggest(true);
+    const recent = items?.some((row) => {
+      const age = now - row.started - row.duration_ms;
+      return row.suggest_break && age >= 0 && age < 900000;
+    });
+    if (!recent) {
+      setSuggest(false);
+      return;
     }
-  }, [items, settings]);
+    try {
+      if (now > Number(localStorage.getItem("nextReminder"))) {
+        localStorage.setItem(
+          "nextReminder",
+          String(now + settings.cooldown_minutes * 60000),
+        );
+        setSuggest(true);
+      }
+    } catch {
+      setSuggest(false);
+      setMessage("Browser storage is unavailable. Break reminders are paused.");
+    }
+  }, [items, settings, report.dataUpdatedAt]);
   async function post(route: string, data: object) {
-    setError(false);
+    if (saving) return;
+    setMessage("Saving…");
+    setSaving(true);
     try {
       const r = await fetch("/api/analytics/" + route, {
         method: "POST",
@@ -89,10 +99,16 @@ export function Consumption({
         body: JSON.stringify(data),
       });
       if (!r.ok) throw Error();
-      await report.refetch();
-      await cache.invalidateQueries({ queryKey: ["attention"] });
+      await Promise.all(
+        ["consumption", "goals"].map((key) =>
+          cache.invalidateQueries({ queryKey: [key] }),
+        ),
+      );
+      setMessage("Saved.");
     } catch {
-      setError(true);
+      setMessage("Could not save. Retry when connected.");
+    } finally {
+      setSaving(false);
     }
   }
   if (!settings || !items)
@@ -117,6 +133,7 @@ export function Consumption({
           reduce evidence coverage.
         </p>
         <form
+          key={JSON.stringify(settings)}
           onSubmit={(e) => {
             e.preventDefault();
             const fields = new FormData(e.currentTarget);
@@ -124,6 +141,7 @@ export function Consumption({
               ...settings,
               reminders: fields.has("reminders"),
               reduction: Number(fields.get("reduction")) / 100,
+              cooldown_minutes: Number(fields.get("cooldown")),
             });
           }}
         >
@@ -135,7 +153,8 @@ export function Consumption({
               min="0"
               max="100"
               required
-              defaultValue={settings.reduction * 100}
+              step="any"
+              defaultValue={Number((settings.reduction * 100).toFixed(6))}
             />
           </label>
           <label>
@@ -146,9 +165,23 @@ export function Consumption({
             />{" "}
             Break reminders
           </label>
-          <button>Save</button>
+          <label>
+            Minutes between reminders
+            <input
+              type="number"
+              name="cooldown"
+              required
+              min="15"
+              max="1440"
+              defaultValue={settings.cooldown_minutes}
+            />
+          </label>
+          <button disabled={saving}>Save</button>
         </form>
-        {error && <p role="alert">Could not save. Retry when connected.</p>}
+        <p role="status">{message}</p>
+        {!items.length && (
+          <p>No matching sessions for this date range and device.</p>
+        )}
         {items.map((i) => (
           <section className="review" key={i.id}>
             <b>
@@ -175,7 +208,10 @@ export function Consumption({
               {["intentional", "unplanned", "clear"].map((label) => (
                 <button
                   key={label}
-                  aria-pressed={i.feedback === label}
+                  disabled={saving}
+                  aria-pressed={
+                    label === "clear" ? undefined : i.feedback === label
+                  }
                   onClick={() => post("feedback", { session: i.id, label })}
                 >
                   {label}

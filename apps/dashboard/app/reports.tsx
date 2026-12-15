@@ -9,8 +9,8 @@ const Report = z.object({
   evidence_refs: z.array(z.string()),
   recommendations: z.array(z.string()),
   data_limitations: z.array(z.string()),
-  period_start: z.string(),
-  period_end: z.string(),
+  period_start: z.string().datetime({ offset: true }),
+  period_end: z.string().datetime({ offset: true }),
 });
 export function Reports() {
   const [report, setReport] = useState<z.infer<typeof Report>>(),
@@ -21,11 +21,15 @@ export function Reports() {
       <article>
         <h2>Ask about your activity</h2>
         <p>
-          Choose a calendar period and ask about focus, app switching, coverage,
-          time, comparisons or goal status. When configured, local Ollama
-          selects a finding and suggestion from verified options.
+          Reports include all devices. Weeks start on Monday. Leave the question
+          blank for a summary, or ask about focus, app switching, coverage or
+          goals.
         </p>
         <form
+          onChange={() => {
+            setReport(undefined);
+            setMessage("");
+          }}
           onSubmit={async (e) => {
             e.preventDefault();
             const fields = new FormData(e.currentTarget);
@@ -56,20 +60,27 @@ export function Reports() {
         >
           <label>
             Period
-            <select name="period">
+            <select name="period" disabled={busy}>
               <option value="daily">Day</option>
               <option value="weekly">Week</option>
               <option value="monthly">Month</option>
             </select>
           </label>
           <label>
-            Containing date
-            <input type="date" name="anchor" required defaultValue={day()} />
+            Date in this period
+            <input
+              type="date"
+              name="anchor"
+              disabled={busy}
+              required
+              defaultValue={day()}
+            />
           </label>
           <label>
             Question
             <input
               name="question"
+              disabled={busy}
               placeholder="How much focus time?"
               maxLength={500}
             />
@@ -83,14 +94,21 @@ export function Reports() {
       {report && (
         <article className="review">
           <small>{report.model_name ?? "Deterministic report"}</small>
+          <p>
+            {new Date(report.period_start).toLocaleDateString()} –{" "}
+            {new Date(Date.parse(report.period_end) - 1).toLocaleDateString()} ·{" "}
+            {Intl.DateTimeFormat().resolvedOptions().timeZone}
+          </p>
           <h2>{report.summary}</h2>
           <p>Evidence · {report.evidence_refs.join(", ")}</p>
-          {Object.entries(report.observations).map(([key, value]) => (
-            <div key={key} className="row">
-              <b>{key}</b>
-              <p style={{ whiteSpace: "normal" }}>{value}</p>
-            </div>
-          ))}
+          {Object.entries(report.observations)
+            .filter(([, value]) => value !== report.summary)
+            .map(([key, value]) => (
+              <div key={key} className="row">
+                <b>{key}</b>
+                <p style={{ whiteSpace: "normal" }}>{value}</p>
+              </div>
+            ))}
           <h2>Suggested next step</h2>
           <p>{report.recommendations.join(" ")}</p>
           <h2>Limitations</h2>

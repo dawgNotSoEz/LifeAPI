@@ -29,7 +29,7 @@ try {
   await expect(
     page.locator("article:has(h2:text-is('Session timeline')) .row").first(),
   ).toBeVisible();
-  await expect(page.getByText("Unique time")).toBeVisible();
+  await expect(page.getByText("Time without overlaps")).toBeVisible();
   await page
     .locator("summary:text-is('Categories and app corrections')")
     .click();

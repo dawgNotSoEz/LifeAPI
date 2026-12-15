@@ -39,3 +39,7 @@ logout, and the remaining server session after an injected 503.
 ## Windows host
 
 After staging dependencies per DEPLOYMENT.md, run .venv\Scripts\python -m pytest tests -k host and .venv\Scripts\python -m scripts.deployment.host --self-check. The latter starts an isolated database with a generated owner password, checks the web and direct login routes, then restarts and verifies persistence. The packaged --self-check does the same and writes a sibling .check.log on failure. Keep diagnostics private. Windows integrations skip when platform or staged binaries are unavailable.
+
+## Dashboard walkthrough
+
+After staging the Windows host, install the Playwright Chromium headless shell in apps/dashboard with `npx playwright install --only-shell chromium`. From the repository root run `.venv\Scripts\python -m scripts.diagnostics.host_dashboard`. This creates a temporary PostgreSQL cluster, owner and three test devices, posts deterministic activity through the API and exercises the production web build in Chromium. Stop any packaging job that refreshes the staged PostgreSQL files before testing. Set LIFEAPI_TEST_SCREENSHOTS=1 to keep local screenshots of the isolated account under .tools. The separate scripts.diagnostics.dashboard_auth check simulates a logout outage.

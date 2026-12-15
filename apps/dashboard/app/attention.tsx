@@ -31,7 +31,8 @@ export function Attention({
   apps: [string, number][];
 }) {
   const cache = useQueryClient();
-  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const report = useQuery({
     queryKey: ["attention", first, last, device],
     refetchInterval: 60000,
@@ -61,10 +62,10 @@ export function Attention({
       <h2>Attention</h2>
       <div className="metrics">
         {[
-          ["Unique time", duration(m.unique_ms)],
+          ["Time without overlaps", duration(m.unique_ms)],
           ["Previous period", duration(previous.unique_ms)],
           ["Switches", m.switches],
-          ["Deep work", duration(m.focus_ms)],
+          ["Estimated focus", duration(m.focus_ms)],
           [
             "Fragmentation estimate",
             m.fragmentation === null ? "—" : m.fragmentation + "/100",
@@ -99,11 +100,19 @@ export function Attention({
         </datalist>
         {apps.map(([app]) => (
           <form
-            key={app}
+            key={JSON.stringify([app, rules[app.toLowerCase()]?.category])}
             onSubmit={async (e) => {
               e.preventDefault();
-              setError("");
-              const category = new FormData(e.currentTarget).get("category");
+              if (saving) return;
+              const category = String(
+                new FormData(e.currentTarget).get("category") ?? "",
+              ).trim();
+              if (!category) {
+                setMessage("Enter a category for " + app + ".");
+                return;
+              }
+              setSaving(true);
+              setMessage("Saving…");
               try {
                 const res = await fetch("/api/analytics/classification", {
                   method: "POST",
@@ -111,10 +120,16 @@ export function Attention({
                   body: JSON.stringify({ app, category }),
                 });
                 if (!res.ok) throw Error();
-                await cache.invalidateQueries({ queryKey: ["attention"] });
-                await cache.invalidateQueries({ queryKey: ["consumption"] });
+                await Promise.all(
+                  ["attention", "consumption", "goals"].map((key) =>
+                    cache.invalidateQueries({ queryKey: [key] }),
+                  ),
+                );
+                setMessage("Saved " + app + " as " + category + ".");
               } catch {
-                setError("Could not save correction. Try again.");
+                setMessage("Could not save correction. Try again.");
+              } finally {
+                setSaving(false);
               }
             }}
           >
@@ -128,10 +143,10 @@ export function Attention({
                 defaultValue={rules[app.toLowerCase()]?.category ?? "Unknown"}
               />
             </label>
-            <button>Save</button>
+            <button disabled={saving}>Save</button>
           </form>
         ))}
-        {error && <p role="alert">{error}</p>}
+        <p role="status">{message}</p>
       </details>
     </article>
   );

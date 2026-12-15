@@ -22,10 +22,17 @@ export function day(d = new Date()) {
     String(d.getDate()).padStart(2, "0"),
   ].join("-");
 }
+const calendarDate = z.iso.date();
 export function range(first: string, last: string) {
+  if (
+    !calendarDate.safeParse(first).success ||
+    !calendarDate.safeParse(last).success
+  )
+    throw Error("Choose a valid date range");
   const start = new Date(first + "T00:00:00"),
     end = new Date(last + "T00:00:00");
-  end.setDate(end.getDate() + 1);
+  // A midnight DST jump can make the first valid time of the last day 01:00.
+  end.setHours(24, 0, 0, 0);
   if (!(end > start)) throw Error("Choose a valid date range");
   return { start, end };
 }

@@ -23,6 +23,12 @@ it("clips midnight, splits hours and marks uncertain time", () => {
 it("rejects reversed ranges", () =>
   expect(() => range("2026-02-03", "2026-01-01")).toThrow());
 
+it("rejects impossible dates instead of shifting activity into another month", () => {
+  expect(() => range("2026-02-29", "2026-03-02")).toThrow();
+  expect(() => range("2026-02-01", "2026-02-31")).toThrow();
+  expect(range("2024-02-29", "2024-02-29").end.getDate()).toBe(1);
+});
+
 it("clips website intervals to measured desktop sessions and merges duplicates across pages", async () => {
   const at = (second: number) => new Date(second * 1000).toISOString();
   const device = "ea27ce8b-7cf1-45d7-897f-1f22579f3f27";

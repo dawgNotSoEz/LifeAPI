@@ -5,7 +5,7 @@ LifeAPI records which apps you use and for how long. You can review activity on 
 ## Start without a terminal
 
 1. [Download LifeAPI Desktop](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.2/LifeAPI-Desktop.exe) on Windows 11 x64. Open it and choose **Start monitoring** for local PC history.
-2. For the shared LifeOS dashboard, also [download LifeAPI Host](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.3/LifeAPI-Host.exe). Open it, create an owner password of at least 14 characters on first use, and click **Start host**. Keep the host window open. It runs its own PostgreSQL database independently of Docker. Existing Docker accounts and history stay separate.
+2. For the shared LifeOS dashboard, also [download LifeAPI Host](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.4/LifeAPI-Host.exe). Open it, create an owner password of at least 14 characters on first use, and click **Start host**. Keep the host window open. It runs its own PostgreSQL database independently of Docker. Existing Docker accounts and history stay separate.
 3. Click **Open** next to **LifeOS dashboard**. In Desktop, select **Connect to LifeOS**, paste the **Windows and Firefox** API address from Host, enter the owner password and choose **Pair and sync**.
 
 The dashboard and API share one local port. For example, the dashboard might use `http://127.0.0.1:3210/` and the API `http://127.0.0.1:3210/api/v1`. **Auto** tries the previous port first, then a free port. You can enter a fixed port from 1024 through 65535. Use the addresses shown in Host.

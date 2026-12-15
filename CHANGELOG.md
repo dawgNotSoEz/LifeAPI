@@ -31,3 +31,7 @@ Initialized the monorepo, preserved specifications, introduced event schema v1, 
 ## 2026-12-16 · Host preview 3
 
 Added a standalone Windows Host with owner setup, start and stop, automatic or fixed ports, dashboard launch and copyable local and phone addresses. The [setup guide](START-HERE.md) covers device pairing and the private HTTPS prerequisite.
+
+## 2026-12-16 · Host preview 4
+
+Redesigned LifeOS for desktop and narrow screens. Added activity highlights, hour selection, a seven-day shortcut, timeline search and paging. Corrected filtered exports, invalid date handling across tabs, stale reports and goal validation. Hardened the dashboard login relay.

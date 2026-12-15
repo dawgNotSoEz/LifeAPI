@@ -32,13 +32,23 @@ Tap **Open Usage Access settings**, allow LifeAPI, return and tap **Start tracki
 
 ### Start the host
 
-1. [Download LifeAPI-Host.exe](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.3/LifeAPI-Host.exe) and double-click it. On first use, create and confirm an owner password of at least 14 characters. Save it for signing in and pairing devices.
+1. [Download LifeAPI-Host.exe](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.4/LifeAPI-Host.exe) and double-click it. On first use, create and confirm an owner password of at least 14 characters. Save it for signing in and pairing devices.
 2. Leave **Local port** on **Auto** to reuse the previous port when available or find a free one. For a stable address, especially when configuring a phone, enter a free, browser-compatible port from 1024 through 65535.
 3. Click **Start host**. When **Running** appears, choose **Open** beside **LifeOS dashboard** and sign in. Keep this window open while you use LifeOS or sync devices.
 
 Use the addresses shown in Host. Both use the same port. For example, if the port is 3210, open `http://127.0.0.1:3210/` in your browser and copy `http://127.0.0.1:3210/api/v1` for Windows and Firefox.
 
 Host creates its own database under `%LOCALAPPDATA%\LifeAPI\host`. It runs independently of Docker and starts with a new account and empty history. It does not import earlier Docker records. If you already use the [development stack](README.md#run-the-optional-lifeos-dashboard), you can keep using that server and its existing addresses instead.
+
+### Explore your dashboard
+
+To upgrade, close the old Host window before opening the new EXE under the same Windows account. Leave the port on Auto to reuse the previous address when available. Sign in with your existing password.
+
+- **Overview** shows your top app, busiest hour and average session. Choose Last 7 days for a weekly view. Select a bar for the total in that hour across the selected days. Overlapping devices count separately here. See Time without overlaps for elapsed activity.
+- **Timeline** lets you search by application. Selecting an app on Overview opens its sessions. Export saves every matching session as JSON, including matches beyond the first screen. Show all apps clears the app filter and search.
+- **Goals** supports scheduled goals, focus sessions and intentional rest. Score weights must total 100.
+- **Reports** uses its own calendar period across all devices. Results are available without a local AI model.
+- **Devices** shows the last contact from each collector. Revoke stops further uploads from that credential.
 
 ### 1. Connect Windows first
 

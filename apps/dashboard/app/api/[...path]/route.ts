@@ -28,15 +28,22 @@ async function relay(req: NextRequest) {
           ].includes(path)
         : req.method === "DELETE" && /^devices\/[a-f0-9-]{36}$/.test(path);
   const deny = (status: number) =>
-    NextResponse.json({ error: "Request unavailable" }, { status });
+    NextResponse.json(
+      { error: "Request unavailable" },
+      { status, headers: { "Cache-Control": "no-store" } },
+    );
   if (!allowed) return deny(404);
   const protocol =
     req.headers.get("x-forwarded-proto") ?? req.nextUrl.protocol.slice(0, -1);
   const host = req.headers.get("host");
   if (
-    req.method !== "GET" &&
-    (!host ||
-      !["http", "https"].includes(protocol) ||
+    !host ||
+    (protocol !== "https" &&
+      !(
+        protocol === "http" &&
+        /^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(host)
+      )) ||
+    (req.method !== "GET" &&
       req.headers.get("origin") !== `${protocol}://${host}`)
   )
     return deny(403);
@@ -109,13 +116,20 @@ async function relay(req: NextRequest) {
       headers: { "Cache-Control": "no-store" },
     });
     if (login)
-      reply.cookies.set("lifeapi", z.string().parse(data.token), {
-        httpOnly: true,
-        sameSite: "strict",
-        secure: protocol === "https",
-        maxAge: 28800,
-        path: "/",
-      });
+      reply.cookies.set(
+        "lifeapi",
+        z
+          .string()
+          .regex(/^[a-zA-Z0-9_-]+$/)
+          .parse(data.token),
+        {
+          httpOnly: true,
+          sameSite: "strict",
+          secure: protocol === "https",
+          maxAge: 28800,
+          path: "/",
+        },
+      );
     return reply;
   } catch {
     return unavailable();

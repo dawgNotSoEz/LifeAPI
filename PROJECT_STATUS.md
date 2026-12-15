@@ -1,3 +1,9 @@
+## LifeOS dashboard and Host preview 4 · 2026-12-16
+
+Updated apps/dashboard, host browser diagnostics and onboarding. No new runtime dependencies or schema changes. The production Windows dashboard passed two Chromium walkthroughs using isolated PostgreSQL and deterministic API events. Checks covered authentication, pairing fixtures, cross-device totals, website matching, dates, drill-down, filtered export, corrections, preferences, feedback, goals, weights, report periods, revocation and logout. Inspected desktop and phone-width screenshots. The separate sign-out outage check passed. Local checks passed 93 Python tests, 18 dashboard tests, TypeScript, Ruff and two packaged EXE startup/restart checks.
+
+The first packaging attempt overlapped a running test cluster and Windows locked the staged postgres.exe. Repackaging after shutdown passed. Run staging and browser checks sequentially. No performance benchmark in this update. Browser tests used Chromium and deterministic reports. Live Ollama responses, physical phone sync and other browser engines remain unverified. Close the previous Host before opening preview 4 under the same Windows account.
+
 ## Windows Host preview 3 · 2026-12-16
 
 LifeAPI Host packages the existing LifeOS dashboard and FastAPI with Node 24.18.0 and PostgreSQL 16.16 for Windows x64. See apps/host, scripts/deployment/host*.py, package-host.ps1, the dashboard build switch and tests/test_host*.py. Auto reuses a local port or finds a free one. Manual selection reports conflicts. The database is per Windows account and independent of Docker.
