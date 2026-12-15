@@ -1,3 +1,15 @@
+## M10 Windows synchronization credentials · 2026-12-15
+
+Reproduced two failures in isolated tests. An empty queue could send a
+heartbeat with another collector's credential, and rotation could replace
+an unrelated device.new file. Sync now checks the local identity before
+sending anything and flushes encrypted credentials in a unique staging
+directory before atomic replacement. Real Windows DPAPI tests covered
+decryption and a failed replacement with temporary files. All 57 Python
+tests passed twice. Ruff passed after refactoring. Native PostgreSQL
+recovery, replay and rotated upload passed again and the cluster stopped.
+No personal credentials or running collector settings changed.
+
 ## M10 production dashboard authentication verification · 2026-12-15
 
 Built a separate production copy with one worker. Headless Chromium passed

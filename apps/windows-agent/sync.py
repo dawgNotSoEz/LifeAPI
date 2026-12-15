@@ -5,6 +5,7 @@ import sqlite3
 import time
 from getpass import getpass
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import UUID
 
 import httpx
@@ -29,6 +30,9 @@ def endpoint(url: str) -> str:
 
 
 def upload(db: sqlite3.Connection, client: httpx.Client, auth: Credential) -> int:
+    identity = db.execute("SELECT device FROM identity WHERE id=1").fetchone()
+    if identity is None or identity[0] != str(auth.device_id):
+        raise ValueError("Wrong device credential")
     headers = {"Authorization": "Bearer " + auth.token.get_secret_value()}
     batch = []
     for (body,) in db.execute(
@@ -81,9 +85,13 @@ def pair(
         encrypted = win32crypt.CryptProtectData(
             response.content, "LifeAPI", str(client.base_url).encode(), None, None, 1
         )
-        temp = path.with_suffix(".new")
-        temp.write_bytes(encrypted)
-        temp.replace(path)
+        with TemporaryDirectory(dir=path.parent) as staging:
+            temp = Path(staging) / "device.dpapi"
+            with temp.open("xb") as out:
+                out.write(encrypted)
+                out.flush()
+                os.fsync(out.fileno())
+            os.replace(temp, path)
     finally:
         client.post("auth/logout", headers=headers).raise_for_status()
 
