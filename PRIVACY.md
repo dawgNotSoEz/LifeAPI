@@ -1,5 +1,10 @@
 # Privacy
 
+The Windows companion estimate reads working set and CPU time for main
+window owners. These counters remain in memory. Local SQLite records
+overlapping app basenames and intervals linked to focused sessions. Only
+focused sessions enter Windows sync and export.
+
 M0 handles synthetic contract fixtures only. Database startup and tests do not inspect activity. Keep exports and personal fixtures outside Git. Future collectors must drop excluded activity before buffering, including private browsing. Never capture keystrokes, credentials, clipboard data or private messages. Deletion must cover derived metrics and reports.
 
 ## Collectors

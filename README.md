@@ -1,6 +1,6 @@
 # LifeAPI
 
-**Just want to use LifeAPI?** [Download the Windows app](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.1/LifeAPI-Desktop.exe) · [Start here for Windows, Android and Firefox](START-HERE.md)
+**Just want to use LifeAPI?** [Download the Windows app](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.2/LifeAPI-Desktop.exe) · [Start here for Windows, Android and Firefox](START-HERE.md)
 
 The rest of this README covers development and hosting your own server.
 
@@ -24,9 +24,10 @@ Setup creates the virtual environment, installs dependencies and checks the proj
 | Start monitoring and see today's totals | [Start-LifeAPI.cmd](Start-LifeAPI.cmd) |
 | Review saved history without starting a monitor | [View-Activity.cmd](View-Activity.cmd) |
 | Start a new monitor paused | Run `.\Start-LifeAPI.cmd --paused` |
-| Pause, resume, export or stop | Open the LifeAPI icon in the notification area |
+| Reopen the viewer | Left-click the LifeAPI tray icon or right-click and choose **Open LifeAPI** |
+| Pause, resume, export or stop | Right-click the LifeAPI icon in the notification area |
 
-Double-click the launchers in your local checkout. The monitor uses the installed Windows executable when available and otherwise runs from source. The viewer refreshes every five seconds. Use **Previous**, **Next** and **Today** to browse by local date. Closing the viewer leaves the monitor running. Choose **Exit** in the tray to stop it. Automatic startup is off.
+Double-click the launchers in your local checkout. The monitor uses the installed Windows executable when available and otherwise runs from source. The viewer refreshes every second. Use **Previous**, **Next** and **Today** to browse by local date. Closing the viewer leaves the monitor running. Choose **Exit** in the tray to stop it. Automatic startup is off.
 
 Windows saves executable names and timing under `%LOCALAPPDATA%\LifeAPI`. It skips idle time after two minutes by default. See [Windows controls](apps/windows-agent/README.md) to exclude apps or adjust idle limits. Controller-only games can appear idle if Windows reports no input.
 

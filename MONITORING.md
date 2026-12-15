@@ -2,6 +2,11 @@
 
 ## Windows
 
+Left-click the tray icon or right-click and choose **Open LifeAPI** to
+restore the viewer without changing tracking state. The local viewer shows
+focused time and estimated parallel app use separately. See the
+[Windows policy guide](apps/windows-agent/README.md) for the exact filters.
+
 After setup, double-click Start-LifeAPI.cmd to open the tray monitor and
 viewer. The launcher prefers the installed executable and otherwise uses
 the Python collector. It reuses a running monitor and respects a saved
@@ -17,7 +22,7 @@ There is no automatic startup. Choose Pause, Private mode, Resume tracking
 or Exit from the tray. Windows needs no elevation or special permission.
 
 Double-click View-Activity.cmd in the configured checkout for today's local
-app totals. It reads SQLite every five seconds. Closing it leaves the tray
+app totals. It reads SQLite every second. Closing it leaves the tray
 monitor running. The browser dashboard requires separate pairing and sync
 as described in [Deployment](DEPLOYMENT.md). Neither is needed here.
 

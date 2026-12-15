@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-16 · Windows preview 2
+
+- Left-click the tray icon or select Open LifeAPI to restore the viewer.
+- The redesigned local viewer refreshes every second and separates focus from estimated concurrent app usage.
+- Windows filters common utilities and keeps parallel activity local.
+
 ## 2026-12-15
 
 - Added a Windows launcher and day navigation for the Windows and X11 viewer.

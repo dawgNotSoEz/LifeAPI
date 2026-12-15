@@ -2,11 +2,19 @@
 
 ## I want to see my PC activity
 
-**[Download LifeAPI for Windows 11 x64](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.1/LifeAPI-Desktop.exe)**
+**[Download LifeAPI for Windows 11 x64](https://github.com/dawgNotSoEz/LifeAPI/releases/download/v0.1.0-preview.2/LifeAPI-Desktop.exe)**
 
-1. Save **LifeAPI-Desktop.exe** somewhere you can find it again. Double-click it. This preview is unsigned, so Windows may show a publisher warning. Use the [project release](https://github.com/dawgNotSoEz/LifeAPI/releases/tag/v0.1.0-preview.1) as your download source.
-2. Click **Start monitoring**. Use a few apps and switch between them. The window updates every five seconds. **Previous** shows earlier days.
-3. To pause or stop, open the LifeAPI icon near the Windows clock. Check the hidden icons arrow if needed. Choose **Pause**, **Private mode** or **Exit**.
+1. Save **LifeAPI-Desktop.exe** somewhere you can find it again. Double-click it. This preview is unsigned, so Windows may show a publisher warning. Use the [project release](https://github.com/dawgNotSoEz/LifeAPI/releases/tag/v0.1.0-preview.2) as your download source.
+2. Click **Start monitoring**. Use a few apps and switch between them. The window updates every second. **Previous** shows earlier days.
+3. Left-click the pulse icon near the Windows clock to reopen the window. Right-click for **Open LifeAPI**, **Pause**, **Private mode** and **Exit**. Check the hidden icons arrow if needed.
+
+**Updating an older download?** Right-click the old tray icon and choose **Exit** before launching the new file. Your existing history stays on this PC.
+
+### Reading the two columns
+
+**Focused** measures the app in front. **Alongside** estimates which other apps were running during that time. For example, ten minutes of gaming with Discord and ChatGPT open can show ten minutes in each row. The focused total remains ten minutes.
+
+The Windows app includes visible main windows for Valorant, Discord and ChatGPT by default. Other apps need recent focus or CPU activity. Hidden services and utilities such as MSI Center, Tailscale and Razer Chroma are filtered. An open window does not prove you were actively using it. Alongside estimates stay on this PC and begin with this update.
 
 That's enough for PC history. You don't need an account, Python, Docker or a terminal. Closing the history window leaves the tray monitor running. After a reboot, reopen the file and start monitoring again. If you see **Open paused tray**, choose **Resume tracking** from the tray menu.
 

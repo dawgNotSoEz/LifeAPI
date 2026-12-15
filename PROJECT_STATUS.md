@@ -1,3 +1,19 @@
+## Windows preview 2 · 2026-12-16
+
+Added tray reopen and restore, a pulse icon, one-second viewer refresh,
+focused and alongside columns, and a main-window sampler. Windows checks
+for focus switches every 250 ms. Companion estimates are local only and
+cascade with their parent session. Old databases remain readable.
+
+Both local runs passed 76 Python tests and Ruff checks. Both packaged
+viewer self-checks passed. A five-second live check found ChatGPT in
+focus, with Discord and Valorant alongside and no other rows. The next
+sample saw no active sessions after the idle cutoff. Verified the new
+running packaged tray could reopen the viewer. Two monitor-only working
+set samples were 60.6 and 60.9 MiB. Short CPU samples were below reporting
+resolution. Sustained performance and controller-only play remain unverified.
+Visible and recently focused apps may be inactive even when counted.
+
 ## Desktop preview and shared activity dashboard · 2026-12-16
 
 Added a standalone Windows viewer with optional tray startup, graphical
